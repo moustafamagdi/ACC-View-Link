@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-26",
+  "release": "1.5.4",
+  "userReport": "Navis to ACC PASS; ACC to Navis PASS but slow before optimization",
+  "nativeBeforeMs": 9247,
+  "nativeAfterMs": 369,
+  "regression": {
+    "selectionChanged": false,
+    "results": [
+      {
+        "test": "uid-only",
+        "elapsedMs": 435,
+        "result": "PASS"
+      },
+      {
+        "test": "ifc-only",
+        "elapsedMs": 512,
+        "result": "PASS"
+      },
+      {
+        "test": "combined",
+        "elapsedMs": 377,
+        "result": "PASS"
+      },
+      {
+        "test": "cached",
+        "elapsedMs": 0,
+        "result": "PASS"
+      }
+    ]
+  },
+  "browserIntegration": "Pending on 1.5.4; benchmark is native lookup only",
+  "prisOriginal": "1.0.15, supported manifest years 2018-2026",
+  "prisCompatibility": "API reference 23 to 24; types, WPF construction and plugin registration PASS; interactive search pending",
+  "originalMsiSha256": "2E6EFCE71F2030D8D30697025CE07EFEC6DFFB6942E62FC29469BDC241BF6878",
+  "original2026DllSha256": "580276AF856BEEA1470C2E51D93C0B32708CCC028BBF6AD02CA9B49DDCAAF42D",
+  "local2027DllSha256": "F248E89DF852B59F4091A62B5D4067F4CC39A74A17E46463F166CB269ABCFF49"
+}

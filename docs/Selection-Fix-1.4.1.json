@@ -1,0 +1,21 @@
+{
+  "version": "1.4.1",
+  "date": "2026-11-26",
+  "fix": "Normalize aggregate selection, verification and rollback across selection and selectionSet; reject unrecognized shapes before native selection mutation.",
+  "validation": {
+    "realShapeRegression": "PASS",
+    "legacyShapeRegression": "PASS",
+    "rollback": "PASS",
+    "malformedDataPreservesDestination": "PASS",
+    "emptySelection": "PASS",
+    "oldCodeFailsNewRegression": "PASS",
+    "browserSuites": "PASS",
+    "buildYears": [
+      2024,
+      2027
+    ],
+    "installerSelfTest": "PASS",
+    "liveACC": "PENDING"
+  },
+  "deployment": "Installer built; not installed into the running Navis session. Replace favorite after update."
+}

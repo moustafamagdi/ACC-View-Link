@@ -1,0 +1,27 @@
+{
+  "version": "1.5.1",
+  "date": "2026-11-26",
+  "verifiedDefects": [
+    "Native identity extraction combined selected-instance identities with parameter/reference and Symbol identities.",
+    "Selection matching exceptions escaped to the global sync-stop handler."
+  ],
+  "evidence": {
+    "selectedElementOwnIdentityCountBefore": 4,
+    "after": 2,
+    "nativeReadOnlyRoundtrip": "PASS",
+    "nativeRoundtripMs": 8691,
+    "liveSelectedElementUnchanged": true,
+    "browserMockBothDirectionsContinueAfterMissingMatch": "PASS",
+    "nextValidSelectionRecovers": "PASS",
+    "unchangedFailedSelectionDoesNotRepeatLookup": "PASS",
+    "typeIdentityExcluded": "PASS",
+    "networkFailureStillStops": "PASS",
+    "installerSelfTest": "PASS",
+    "compiledYears": [
+      2024,
+      2027
+    ]
+  },
+  "liveACC": "Patched browser integration pending. Edge was minimized when inspected; stop reason text could not be read. Hidden-tab/minimized-window pause is an independent existing behavior.",
+  "deployment": "Installer built; not installed. Restart Navis and replace bookmark after installing."
+}

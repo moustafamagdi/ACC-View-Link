@@ -1,108 +1,120 @@
 # ACC View Link
 
-A local bridge between **Autodesk Navisworks Manage 2024–2027** and the **ACC Docs / Model Coordination** viewer. Current version: **1.4.0**.
+**Move between Navisworks and ACC without losing your place.**
 
-Transfer the camera, zoom, Perspective/Orthographic projection and section box/planes in either direction. Optional continuous sync lets one application control the other. No APS account integration or browser extension is required.
+Transfer a view, a selection, or both between **Autodesk Navisworks Manage** and the **Autodesk Construction Cloud 3D viewer**. Use a single transfer button, or let either application control the other with live sync.
 
-## Features
+[**Download v1.6.0 for Windows**](https://github.com/moustafamagdi/ACC-View-Link/releases/download/v1.6.0/ACC-View-Link-Setup-1.6.0.exe) · [Release notes](https://github.com/moustafamagdi/ACC-View-Link/releases/tag/v1.6.0) · [العربية — البداية السريعة](docs/QUICKSTART.ar.md) · [Report a problem](https://github.com/moustafamagdi/ACC-View-Link/issues)
 
-- Manual Navis → ACC and ACC → Navis transfer.
-- Live controller selection and switching; Stop sync is shown only when a controller is selected.
-- Include Section Box can be changed during live sync.
-- Rotated section boxes, independent planes, clearing clipping and destination Undo.
-- Draggable translucent browser panel with Pin to keep it open.
-- Session selector identifies the model, Manage release and process; matching model/revision links can be remembered.
-- Persistent panel settings, bounded reconnect and optional automatic resume.
-- Explicit element pairs and exact shared-identity selection transfer, including optional live selection.
-- English browser setup page with an Arabic language option.
-- Per-user installer, version-specific compilation and installation rollback.
+No browser extension, APS credentials, or separate Pris installation is required. Navisworks and the browser run on the **same Windows computer**.
 
-## Install and use
+## A small panel over your model
 
-1. Build or obtain the installer, then run Install / Update.
-2. Save your work and restart Navisworks.
-3. Open **My Navis Tools → ACC View Link → Browser setup**.
-4. Drag the bookmark button to your browser favorites bar.
-5. Open the matching model in ACC and click the favorite. Select the matching Navisworks session.
-6. Transfer manually or choose a live controller.
+| Manual transfer | Live sync |
+| :---: | :---: |
+| ![Manual panel with direction, content and Section Box options](docs/images/manual-panel.png) | ![Live selection sync with a controller and Stop button](docs/images/live-panel.png) |
 
-Replace the favorite after updating the tool. Each Windows account creates its own favorite. The bridge connects applications on the **same computer**.
+When you move the mouse away, the panel becomes a compact translucent strip. Hover to expand it; **Pin** keeps it open. Drag the header to reposition it. Position and Pin are remembered.
 
-## Build
+![Collapsed translucent panel](docs/images/collapsed-panel.png)
 
-Windows, .NET Framework and at least one supported Navisworks Manage installation are required. Node.js is needed only for browser tests.
+*Screenshots show the actual v1.6.0 interface running in a demo fixture with a fictional model name, not a client project.*
 
-~~~powershell
-.\Build.ps1
-~~~
+## Where it helps
 
-This builds the installer into **dist/**, then builds version-specific bundles in a temporary folder reported by the script. To build only the distributable installer, run **Build-Installer.ps1**.
+- **Coordination meetings:** investigate in Navisworks, then bring the ACC view to the same location so everyone can follow.
+- **Issue review:** open the same area and section in both applications instead of navigating twice.
+- **Element checks:** select a corresponding element across the two models when they share a supported identity.
+- **Model review:** switch the controlling application as you move between desktop coordination and the browser viewer.
 
-The installer detects installed Manage releases 2024–2027 using their registry locations, with the default installation paths as a fallback. It compiles separate DLLs against each installed release's local Autodesk API. No Autodesk API DLLs are redistributed. Compilation must succeed for every detected release before installed manifests are replaced. Rerun setup after installing an additional supported Manage release.
+## What transfers
 
-## Validation
-
-| Release | Current evidence |
+| Choice | What it includes |
 | --- | --- |
-| Manage 2024 | Compiled against API 21; native runtime tests passed |
-| Manage 2025 | Build path implemented; not compiled or runtime-tested locally |
-| Manage 2026 | Build path implemented; not compiled or runtime-tested locally |
-| Manage 2027 | Compiled against API 24; native runtime tests passed |
+| **View** | Camera position, viewing direction, zoom and Perspective / Orthographic projection |
+| **Selection** | Selected elements only; camera and clipping stay independent |
+| **Both** | View and selected elements |
+| **Include Section Box** | Adds section boxes, rotated boxes, planes and clipping off when View is included |
 
-On 2024 and 2027: perspective/orthographic transfer, 32 rotated section boxes, independent planes, clipping off, live section options in both directions, stale-request rejection, destination clipping preservation and Undo baseline passed on Autodesk's bundled sample model. Legacy clipping calculations were compared against the 2027 native API. A full ACC browser integration run was not repeated for 1.4.0. Edge was used for prior live ACC validation; other browsers still need testing.
+Both **Navis → ACC** and **ACC → Navis** are available. Live sync has one controller at a time; you can switch direction and change content or section options while it runs. **Stop sync** ends live updates.
 
-Run browser regression tests:
+## Install and connect — about five steps
 
-~~~powershell
+1. **Download the installer** from [Releases](https://github.com/moustafamagdi/ACC-View-Link/releases/latest). Save your work and close Navisworks. Run `ACC-View-Link-Setup-1.6.0.exe` and choose **Install / Update**.
+2. **Open Navisworks**, load your model, then open **My Navis Tools → ACC View Link**. The installer targets Manage 2024–2027 and installs for your Windows account.
+3. **Open Browser setup** from the Navisworks tool. Show your browser Favorites bar with **Ctrl + Shift + B**, then drag the setup page's bookmark button onto it. The setup page is available in English and Arabic.
+4. **Open the corresponding model in ACC**, wait for the 3D viewer to load, and click your new **ACC View Link** favorite. Choose the matching Navisworks session from the panel. There is no saved view-link or manual element-pair setup.
+5. **Choose your workflow:** select **Manual**, direction and content, then **Transfer**; or select **Live**, controller and content, then **Start sync**.
+
+**Updating?** Restart Navisworks, replace the old favorite using the updated Browser setup page, refresh ACC, and click the new favorite. The bookmark contains the browser code, so installing alone does not update it.
+
+Each Windows user creates their own favorite. Do not share the generated setup page or bookmark URL: they include a local pairing secret.
+
+## Requirements and compatibility
+
+- Windows with a licensed Navisworks **Manage** installation and access to the corresponding ACC model.
+- Supported target releases: **2024, 2025, 2026, 2027**. The installer compiles against each detected local Autodesk API; no Autodesk API DLLs are redistributed.
+- ACC **Docs** single-model viewer or **Model Coordination** 3D viewer.
+- **Edge** is the tested browser. Other browsers have not completed acceptance testing.
+- Models must have compatible coordinates and units. Selection additionally needs matching **UniqueId / IFC GUID** values.
+
+| Environment | Validation evidence |
+| --- | --- |
+| Manage 2024 and 2027 | Native camera/clipping tests passed in earlier releases; v1.6.0 builds and isolated installer tests passed |
+| Manage 2025 and 2026 | Version-specific build/install paths implemented; not validated on local installations |
+| v1.6.0 browser panel | Actual Edge DOM/CSS fixture tests passed, including hover, Pin and narrow viewports |
+| Transfer, selection, reconnect and live ownership | Automated browser regression suites passed |
+| v1.6.0 end-to-end with a real ACC project | Acceptance testing still pending; earlier live use confirmed selection in both directions |
+
+See the [current test checklist](docs/Test-Matrix-1.6.0.csv) and [UI validation details](docs/UI-Validation-1.6.0.md). Targeted compatibility is not a claim that every environment has been tested.
+
+## Selection behavior and performance
+
+Selection uses shared element identities, not display names or bare numeric IDs. Missing or ambiguous counterparts are rejected without clearing the destination. An **empty source selection intentionally clears** the destination. Up to **64 elements** can be transferred at once.
+
+A selection lookup failure during live sync shows a warning; other enabled view/section updates can continue. Choose another element, or change the content option away from Selection/Both and back to retry.
+
+The native search was optimized in 1.5.4. One project-element benchmark improved from **9,247 ms to 369 ms**; repeat lookups are cached. This measures native lookup only, not full browser transfer time or a guarantee for other models. The ACC identity map may take longer to build on first use. [Benchmark evidence](docs/Selection-Performance-1.5.4.json)
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Panel does not open | Wait for a supported ACC 3D viewer to finish loading. After an update, replace the favorite. |
+| No Navisworks session | Open ACC View Link from the Navisworks ribbon. Use **⚙ → Refresh sessions** and select the intended session. |
+| Disconnected | Check that Navisworks and the model are still open. Use **⚙ → Reconnect**. Optional **Resume after reconnect** only resumes the same unambiguous model revision. |
+| Live sync pauses | Keep the ACC tab visible. Hidden tabs pause live updates. |
+| View is offset | Check model revisions, coordinates and units. This release does not calibrate differently positioned models. |
+| Selection cannot be matched | Check that both models expose the same instance identity. Duplicate model instances can make a match ambiguous. |
+| Local connection or bookmark is blocked | Corporate browser policies may restrict bookmarklets or localhost connections. Ask your IT team about the policy; an extension is not required. |
+| Other ribbon buttons are disabled | This package includes the My Navis Tools ribbon; its other commands require their separate plugins. |
+
+The current installer is **not digitally signed**. Obtain it from this repository's release and compare its SHA-256 with the published checksum if you need to verify the download. Follow your organization's software policy.
+
+## Scope and local data
+
+- Camera, projection, selection and optional clipping are supported. **Hide/isolate, colors, Clash results and ACC Issues are not synchronized.**
+- LAN/VPN/Internet remote sync is not enabled. [Remote feasibility study](REMOTE-DESIGN.md)
+- Different viewport proportions can produce different horizontal framing. Live polling is approximately 300 ms after the preceding update completes, not frame-by-frame streaming.
+- The bridge uses authenticated loopback HTTP on ports **18762–18766**. The pairing secret is protected per Windows user using DPAPI. Browser preferences are stored in local storage.
+- Generated pairing data, user setup pages, client models and runtime diagnostics are excluded from version control. Share only redacted diagnostics in issues.
+- The installer offers **Restore previous installation** when a backup exists. Restart Navisworks and recreate the matching favorite after restoring. There is no dedicated uninstaller yet.
+
+## Build and contribute
+
+Windows, .NET Framework and at least one target Manage installation are required to build. Node.js is used for browser tests.
+
+```powershell
+.\Build.ps1
 node .\source\BrowserTests.cjs
 node .\source\LiveSyncTests.cjs
 node .\source\WorkflowTests.cjs
-~~~
+```
 
-Run installer tests in isolated temporary directories:
+`Build.ps1` creates the installer under `dist/` and validates version-specific compilation. `Build-Installer.ps1` builds only the distributable installer. Native sample tests are available through `Test-Native.ps1 -Year 2024` or `-Year 2027`; they launch a separate Navisworks process with an Autodesk sample model. See [UI validation](docs/UI-Validation-1.6.0.md) for the Playwright/Edge fixture.
 
-~~~powershell
-$report = Join-Path $PWD 'Installer-validation.txt'
-Start-Process .\dist\ACC-View-Link-Setup-1.4.0.exe -ArgumentList @('--self-test', ('"' + $report + '"')) -Wait
-Get-Content $report
-~~~
+For an issue, include your tool version, Manage year, browser, Docs/Coordination viewer, direction, content choice and a short reproduction. Remove project URLs, tokens and confidential model information first.
 
-## Architecture and limitations
+[Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/moustafamagdi/ACC-View-Link/issues)
 
-- **AccViewLink.cs:** Navisworks plugin, connection form and authenticated loopback HTTP bridge.
-- **Browser.js / Setup.html:** bookmarklet client, floating controls and bilingual setup page.
-- **SectionTransfer.cs:** 2027 native clipping API.
-- **SectionTransferLegacy.cs:** 2024–2026 View clipping JSON API.
-- **SyncLease.cs / CameraComparison.cs:** exclusive controller ownership, stale-request protection and suppression of unchanged views.
-- **Installer.cs / MultiBuild.cs:** per-user deployment, local version-specific compilation and manifest rollback.
-- **FloatingRibbon.cs / FloatingTools.xaml:** ribbon integration. Other My Navis Tools commands still require their own compatible plugins; this package does not port those tools.
-
-Models must share compatible coordinates. Different viewport aspect ratios can produce different horizontal framing. Selection can be transferred using saved element/source links. Visibility, isolation, colors, Clash identity and ACC Issues are not synchronized. Browser changes and corporate policies can affect bookmarklet/localhost connectivity. Live sync pauses when the ACC tab is hidden. Transient connection failures trigger bounded retries; opt-in resume requires the same unambiguous model revision. Model changes require explicit re-linking. Polling is approximately 300 ms after the previous request completes; this is not frame-by-frame streaming.
-
-## Local data
-
-The pairing secret is stored per user with Windows DPAPI. The generated Browser Setup.html contains a paired bookmark and must never be committed or shared. This repository excludes pairing data, generated browser setup pages, models, screenshots and local test reports. Do not add project-specific URLs or credentials to source or issue reports.
-
-## Development
-
-This repository is the maintained source location going forward. See [ROADMAP.md](ROADMAP.md) for planned work. Features listed there are not implemented promises.
-
-## 1.4.0 workflow features
-
-- Position, Pin, Include Section Box, Include selection and the resume preference persist per browser profile. Reopening the bookmark does not automatically start live control. The last controller is remembered for reconnect, not automatically executed.
-- Click **Remember model link** after choosing and verifying a matching session. The link includes the native document/revision, Manage release and ACC model identity. An outdated or ambiguous saved link is never replaced with an unrelated sole session. **Forget model link** also removes its element mappings.
-- Transient disconnections retry up to eight times, with delays capped at 30 seconds. **Reconnect** retries manually. **Resume sync after reconnect** is off by default; enable it to resume the previous controller after the same revision reconnects. Stop/Close cancels retries. Reconnecting starts a new native live Undo baseline.
-- For selection, select exactly one corresponding element in each application, then click **Link selected pair**. The explicit pair works even when external IDs differ. If exact shared IDs and a searchable native identity property exist, the source association also enables other matching elements automatically. Formats without common identities require explicit pairs; names and bare element numbers are not guessed.
-- Use **Selection Navis → ACC**, **Selection ACC → Navis**, or **Include selection in live sync**. Up to 64 elements per transfer; an empty source clears selection. Missing or ambiguous identities leave destination selection unchanged and report an error. Selection transfer does not zoom, change visibility or participate in the camera Undo buttons.
-- Saved links are revision-scoped, local to this browser profile and limited to 30 ACC model pages / 500 explicit element pairs per page. Clearing browser storage removes these preferences and mappings.
-
-Native selection identity/clear/stale-revision checks passed on Manage 2024 and 2027. Reconnect, persistence and mapping behavior passed the browser test harness. Full live ACC validation of the new selection workflow remains pending; 2025/2026 remain untested on real installations.
-
-See [REMOTE-DESIGN.md](REMOTE-DESIGN.md) for the LAN/VPN and Internet feasibility study. Remote connectivity is not enabled in this release.
-
-Native regression runner (opens only the bundled Autodesk sample in a new process):
-
-~~~powershell
-.\Test-Native.ps1 -Year 2024
-.\Test-Native.ps1 -Year 2027
-~~~
+ACC View Link is an independent tool; it is not an Autodesk product or an official Autodesk integration.

@@ -21,17 +21,17 @@ async function run(docs,scale,unit){
  handle.onpointerdown(evt(710,152));handle.onpointermove(evt(2000,2000));assert(root.style.left==='740px'&&root.style.top==='292px');
  handle.onpointercancel(evt(2000,2000));assert(root.className===''&&capture===null);
  pin.onclick();handle.onpointerdown(evt(750,302));handle.onpointermove(evt(-100,-100));handle.onpointerup(evt(-100,-100));assert(root.style.left==='8px'&&root.style.top==='8px'&&root.className==='mht-pinned');pin.onclick();
- const click=async name=>{const b=elements.find(e=>e.textContent===name);assert(b,name);await b.onclick();};const checkbox=elements.find(e=>e.type==='checkbox'),status=elements.find(e=>e.tag==='div'&&e.style.cssText?.includes('overflow-wrap'));
+ const click=async name=>{await elements.find(e=>e.id==='mm-mode-manual').onclick();await elements.find(e=>e.id==='mm-direction-'+(name==='Navis → ACC'?'navis':'acc')).onclick();await elements.find(e=>e.id==='mm-content-view').onclick();await elements.find(e=>e.id==='mm-acc-transfer').onclick();};const checkbox=elements.find(e=>e.type==='checkbox'),status=elements.find(e=>e.tag==='div'&&e.style.cssText?.includes('overflow-wrap'));
  checkbox.checked=false;await click('ACC → Navis');near(posted.eye,[20,30,40].map((x,i)=>(x+o[i])*scale));assert(!posted.section);
  checkbox.checked=true;await click('ACC → Navis');near(posted.section.planes[0],[1,0,0,(-15-o[0])*scale]);
  const old=structuredClone(viewport),oldCuts=structuredClone(cuts);await click('Navis → ACC');near(viewport.eye,[50,51,52]);near([cuts[0].x,cuts[0].y,cuts[0].z,cuts[0].w],[1,0,0,-18]);
- await click('Undo ACC view');near(viewport.eye,old.eye);near([cuts[0].w],[oldCuts[0].w]);
+ viewport=structuredClone(old);cuts=structuredClone(oldCuts);
  fail=true;await click('Navis → ACC');assert(status.textContent==='cut failed');near(viewport.eye,old.eye);near([cuts[0].w],[oldCuts[0].w]);
- checkbox.checked=false;await click('Navis → ACC');near([cuts[0].w],[oldCuts[0].w]);cuts=[{x:0,y:1,z:0,w:-99}];await click('Undo ACC view');assert(cuts[0].w===-99);
- checkbox.checked=true;packet.section.planes=[];await click('Navis → ACC');assert(cuts.length===0);await click('Undo ACC view');assert(cuts[0].w===-99);
+ checkbox.checked=false;await click('Navis → ACC');near([cuts[0].w],[oldCuts[0].w]);cuts=[{x:0,y:1,z:0,w:-99}];
+ checkbox.checked=true;packet.section.planes=[];await click('Navis → ACC');assert(cuts.length===0);cuts=[{x:0,y:1,z:0,w:-99}];
  packet.section.planes=[[0,0,0,1]];await click('Navis → ACC');assert(status.textContent==='Invalid section normal.');assert(cuts[0].w===-99);
- packet.section.planes=[];packet.orthographic=true;packet.height=23;await click('Navis → ACC');assert(viewport.isOrthographic);near([viewport.orthographicHeight],[23/scale]);await click('ACC → Navis');assert(posted.orthographic);near([posted.height],[23]);await click('Undo ACC view');assert(!viewport.isOrthographic);
+ packet.section.planes=[];packet.orthographic=true;packet.height=23;await click('Navis → ACC');assert(viewport.isOrthographic);near([viewport.orthographicHeight],[23/scale]);await click('ACC → Navis');assert(posted.orthographic);near([posted.height],[23]);
  context.location.search='?entityId=b';await click('ACC → Navis');assert(status.textContent.includes('model changed'));
- return `${docs?'Docs':'Coordination'} ${unit}: unit/offset conversion, section transfer/off, undo scope, rollback, invalid data, document change PASS`;
+ return `${docs?'Docs':'Coordination'} ${unit}: unit/offset conversion, section transfer/off, rollback, invalid data, document change PASS`;
 }
 (async()=>{for(const [d,s,u] of [[false,1,'m'],[true,.3048,'ft'],[true,.001,'mm'],[true,.01,'cm'],[true,.0254,'in']])console.log(await run(d,s,u));})().catch(e=>{console.error(e);process.exit(1);});

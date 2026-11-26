@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-26",
+  "version": "1.4.0",
+  "environment": "Manage 2027 / Edge / ACC Model Coordination",
+  "results": [
+    {
+      "id": "E01",
+      "result": "FAIL",
+      "observed": "Link selected pair rejects one verified corresponding element selected in each application; repeated twice."
+    },
+    {
+      "id": "E03",
+      "result": "FAIL",
+      "observed": "ACC selection contains one element; transfer clears native selection and incorrectly reports success."
+    },
+    {
+      "id": "E06",
+      "result": "PASS",
+      "observed": "Empty source clears destination in both directions."
+    },
+    {
+      "id": "E02",
+      "result": "BLOCKED",
+      "observed": "Nonempty forward transfer requires a linked pair; pairing is blocked by E01."
+    },
+    {
+      "id": "E08",
+      "result": "BLOCKED",
+      "observed": "Live selection depends on the same incorrect reader; not run after confirming E01/E03."
+    }
+  ],
+  "cause": "Actual getAggregateSelection() groups expose selection. Browser.js selectedACC(), forward verification and rollback read selectionSet only.",
+  "restoration": {
+    "accSelection": 0,
+    "nativeSelection": 0,
+    "settingsUnchanged": true,
+    "accViewportUnchanged": true,
+    "nativeEyeUpProjectionHeightFovClippingUnchanged": true,
+    "nativeTargetMaxDifferenceMeters": 1.9326762412674725e-12,
+    "sync": "off",
+    "devToolsClosed": true
+  },
+  "limitations": "Explicit selection mapping, nonempty forward transfer, automatic shared-identity matching, multiple selection and live selection are not accepted. No production code changed."
+}

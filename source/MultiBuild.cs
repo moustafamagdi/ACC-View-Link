@@ -1,6 +1,6 @@
 using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Reflection;using System.CodeDom.Compiler;using Microsoft.CSharp;using Microsoft.Win32;using System.Xml;
 internal static class MultiBuild {
- public const string Version="1.4.0";
+ public const string Version="1.6.0";
  public static Dictionary<int,string> Detect(){var result=new Dictionary<int,string>();for(int year=2024;year<=2027;year++){
   string path=null;using(var k=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Autodesk\Navisworks Manage\"+(year-2003)+@".0\Location")){if(k!=null)path=k.GetValue("Path") as string;}
   if(String.IsNullOrEmpty(path))path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Autodesk","Navisworks Manage "+year);

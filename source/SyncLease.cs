@@ -12,6 +12,9 @@ namespace MMTools.AccViewLink {
    Id=Guid.NewGuid().ToString("N");Direction=direction;IncludeSection=section;BaselineCaptured=false;Touch();return Id;
   }
   public bool Accept(string id,string direction){if(!Active||Id!=id||Direction!=direction)return false;Touch();return true;}
+  // A validated lookup may occupy the UI thread beyond the idle lease duration.
+  // No other controller can run on that thread during the lookup.
+  public void CompleteWork(string id){if(Id==id)Touch();}
   public string Update(string id,bool section){if(!Active||Id!=id)throw new Exception("Sync ownership changed. Select the controller again.");IncludeSection=section;Id=Guid.NewGuid().ToString("N");Touch();return Id;}
   void Touch(){expires=DateTime.UtcNow.AddSeconds(6);}
   public void Stop(string id){if(Id==id)Clear();}

@@ -6,7 +6,7 @@ $port=[regex]::Match([IO.File]::ReadAllText("$PSScriptRoot\Compatibility-$Year.t
 if(-not $port){throw 'No test server port'}
 $base='http://localhost:'+$port;$headers=@{'X-MHT-Token'=$key}
 $status=Invoke-RestMethod "$base/status" -Headers $headers
-if($status.version -ne '1.4.0'){throw 'Expected 1.4.0'}
+if($status.version -ne '1.6.0'){throw 'Expected 1.6.0'}
 $headers['X-MHT-Binding']=$status.binding
 function ReadView {Invoke-RestMethod "$base/camera?includeSection=1" -Headers $headers}
 function Post($path,$data){Invoke-RestMethod "$base$path" -Method Post -Headers $headers -ContentType 'application/json' -Body ($data|ConvertTo-Json -Depth 10 -Compress)}
@@ -36,4 +36,4 @@ try{
  $headers.Remove('X-MHT-Sync');if($lease){$null=Post '/sync/stop' @{id=$lease.id}}
  $null=Post '/camera' $original
 }
-@{version='1.4.0';liveSectionToggleBothDirections='PASS';staleUpdatesRejected='PASS';disabledPreservesDestination='PASS';undoBaseline='PASS';originalRestored=$true}|ConvertTo-Json|Tee-Object "$PSScriptRoot\Toggle-validation-$Year-1.4.0.json"
+@{version='1.6.0';liveSectionToggleBothDirections='PASS';staleUpdatesRejected='PASS';disabledPreservesDestination='PASS';undoBaseline='PASS';originalRestored=$true}|ConvertTo-Json|Tee-Object "$PSScriptRoot\Toggle-validation-$Year-1.6.0.json"

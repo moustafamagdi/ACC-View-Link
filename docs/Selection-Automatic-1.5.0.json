@@ -1,0 +1,37 @@
+{
+  "version": "1.5.0",
+  "date": "2026-11-26",
+  "workflow": {
+    "rememberRequired": false,
+    "viewBinding": false,
+    "explicitPairRequired": false,
+    "matching": "Exact shared IFC GUID / UniqueId; reject missing or non-unique counterpart.",
+    "continuous": "Choose controller and enable Include selection in live sync."
+  },
+  "validation": {
+    "browserRegression": "PASS",
+    "nativeSample2024": "PASS",
+    "nativeSample2027": "PASS",
+    "nativeRealProjectTwoElements": "PASS",
+    "nativeFirstTwoLookupMs": 10419,
+    "nativeCachedLookupMs": 0,
+    "installerSelfTest": "PASS",
+    "leaseRenewalAndCancellation": "PASS",
+    "fullLiveACC": "PENDING"
+  },
+  "experiment": {
+    "fullModelPropertyScan": "Rejected; diagnostic made user session unresponsive. User confirmed no unsaved changes and authorized restart. Same project reopened; responding verified. This scan is absent from the release."
+  },
+  "deployment": {
+    "installer": "dist/ACC-View-Link-Setup-1.5.0.exe",
+    "installed": false,
+    "requiresRestart": true,
+    "requiresNewFavorite": true
+  },
+  "limitations": [
+    "Only elements with supported shared identities can be matched.",
+    "Duplicate identities across loaded models are rejected.",
+    "First native lookup on large projects can take several seconds; subsequent lookups are cached.",
+    "Manage 2025/2026 and other browsers are not live-tested."
+  ]
+}
