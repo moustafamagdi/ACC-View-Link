@@ -1,6 +1,6 @@
 # ACC View Link
 
-A local bridge between **Autodesk Navisworks Manage 2024–2027** and the **ACC Docs / Model Coordination** viewer. Current version: **1.3.0**.
+A local bridge between **Autodesk Navisworks Manage 2024–2027** and the **ACC Docs / Model Coordination** viewer. Current version: **1.4.0**.
 
 Transfer the camera, zoom, Perspective/Orthographic projection and section box/planes in either direction. Optional continuous sync lets one application control the other. No APS account integration or browser extension is required.
 
@@ -11,7 +11,9 @@ Transfer the camera, zoom, Perspective/Orthographic projection and section box/p
 - Include Section Box can be changed during live sync.
 - Rotated section boxes, independent planes, clearing clipping and destination Undo.
 - Draggable translucent browser panel with Pin to keep it open.
-- Session selector identifies the model, Manage release and process.
+- Session selector identifies the model, Manage release and process; matching model/revision links can be remembered.
+- Persistent panel settings, bounded reconnect and optional automatic resume.
+- Explicit element pairs and exact shared-identity selection transfer, including optional live selection.
 - English browser setup page with an Arabic language option.
 - Per-user installer, version-specific compilation and installation rollback.
 
@@ -47,20 +49,21 @@ The installer detects installed Manage releases 2024–2027 using their registry
 | Manage 2026 | Build path implemented; not compiled or runtime-tested locally |
 | Manage 2027 | Compiled against API 24; native runtime tests passed |
 
-On 2024 and 2027: perspective/orthographic transfer, 32 rotated section boxes, independent planes, clipping off, live section options in both directions, stale-request rejection, destination clipping preservation and Undo baseline passed on Autodesk's bundled sample model. Legacy clipping calculations were compared against the 2027 native API. A full ACC browser integration run was not repeated for 1.3.0. Edge was used for prior live ACC validation; other browsers still need testing.
+On 2024 and 2027: perspective/orthographic transfer, 32 rotated section boxes, independent planes, clipping off, live section options in both directions, stale-request rejection, destination clipping preservation and Undo baseline passed on Autodesk's bundled sample model. Legacy clipping calculations were compared against the 2027 native API. A full ACC browser integration run was not repeated for 1.4.0. Edge was used for prior live ACC validation; other browsers still need testing.
 
 Run browser regression tests:
 
 ~~~powershell
 node .\source\BrowserTests.cjs
 node .\source\LiveSyncTests.cjs
+node .\source\WorkflowTests.cjs
 ~~~
 
 Run installer tests in isolated temporary directories:
 
 ~~~powershell
 $report = Join-Path $PWD 'Installer-validation.txt'
-Start-Process .\dist\ACC-View-Link-Setup-1.3.0.exe -ArgumentList @('--self-test', ('"' + $report + '"')) -Wait
+Start-Process .\dist\ACC-View-Link-Setup-1.4.0.exe -ArgumentList @('--self-test', ('"' + $report + '"')) -Wait
 Get-Content $report
 ~~~
 
@@ -74,7 +77,7 @@ Get-Content $report
 - **Installer.cs / MultiBuild.cs:** per-user deployment, local version-specific compilation and manifest rollback.
 - **FloatingRibbon.cs / FloatingTools.xaml:** ribbon integration. Other My Navis Tools commands still require their own compatible plugins; this package does not port those tools.
 
-Models must share compatible coordinates. Different viewport aspect ratios can produce different horizontal framing. Selection, visibility, isolation, colors, Clash identity and ACC Issues are not synchronized. Browser changes and corporate policies can affect bookmarklet/localhost connectivity. Live sync stops when the ACC tab is hidden, the model changes or the connection fails. Polling is approximately 300 ms after the previous request completes; this is not frame-by-frame streaming.
+Models must share compatible coordinates. Different viewport aspect ratios can produce different horizontal framing. Selection can be transferred using saved element/source links. Visibility, isolation, colors, Clash identity and ACC Issues are not synchronized. Browser changes and corporate policies can affect bookmarklet/localhost connectivity. Live sync pauses when the ACC tab is hidden. Transient connection failures trigger bounded retries; opt-in resume requires the same unambiguous model revision. Model changes require explicit re-linking. Polling is approximately 300 ms after the previous request completes; this is not frame-by-frame streaming.
 
 ## Local data
 
@@ -83,3 +86,23 @@ The pairing secret is stored per user with Windows DPAPI. The generated Browser 
 ## Development
 
 This repository is the maintained source location going forward. See [ROADMAP.md](ROADMAP.md) for planned work. Features listed there are not implemented promises.
+
+## 1.4.0 workflow features
+
+- Position, Pin, Include Section Box, Include selection and the resume preference persist per browser profile. Reopening the bookmark does not automatically start live control. The last controller is remembered for reconnect, not automatically executed.
+- Click **Remember model link** after choosing and verifying a matching session. The link includes the native document/revision, Manage release and ACC model identity. An outdated or ambiguous saved link is never replaced with an unrelated sole session. **Forget model link** also removes its element mappings.
+- Transient disconnections retry up to eight times, with delays capped at 30 seconds. **Reconnect** retries manually. **Resume sync after reconnect** is off by default; enable it to resume the previous controller after the same revision reconnects. Stop/Close cancels retries. Reconnecting starts a new native live Undo baseline.
+- For selection, select exactly one corresponding element in each application, then click **Link selected pair**. The explicit pair works even when external IDs differ. If exact shared IDs and a searchable native identity property exist, the source association also enables other matching elements automatically. Formats without common identities require explicit pairs; names and bare element numbers are not guessed.
+- Use **Selection Navis → ACC**, **Selection ACC → Navis**, or **Include selection in live sync**. Up to 64 elements per transfer; an empty source clears selection. Missing or ambiguous identities leave destination selection unchanged and report an error. Selection transfer does not zoom, change visibility or participate in the camera Undo buttons.
+- Saved links are revision-scoped, local to this browser profile and limited to 30 ACC model pages / 500 explicit element pairs per page. Clearing browser storage removes these preferences and mappings.
+
+Native selection identity/clear/stale-revision checks passed on Manage 2024 and 2027. Reconnect, persistence and mapping behavior passed the browser test harness. Full live ACC validation of the new selection workflow remains pending; 2025/2026 remain untested on real installations.
+
+See [REMOTE-DESIGN.md](REMOTE-DESIGN.md) for the LAN/VPN and Internet feasibility study. Remote connectivity is not enabled in this release.
+
+Native regression runner (opens only the bundled Autodesk sample in a new process):
+
+~~~powershell
+.\Test-Native.ps1 -Year 2024
+.\Test-Native.ps1 -Year 2027
+~~~

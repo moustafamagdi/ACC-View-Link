@@ -8,14 +8,14 @@
 - Benchmark large models and section-box updates.
 
 ## Usability and performance
-- Persist panel position, pin state and preferences.
+- Implemented in 1.4.0: persistent panel position, pin state and options.
 - Offer selectable sync intervals and tune clipping updates while dragging.
-- Improve reconnect/resume behavior and show last successful transfer time.
+- Implemented in 1.4.0: bounded reconnect and opt-in resume. Next: last-transfer timestamps and more diagnostics.
 - Add a longer view history and a dedicated uninstall workflow.
 
 ## Coordination workflow
-- Investigate reliable element identity mapping and selection transfer.
+- Implemented in 1.4.0: explicit selection pairs and exact shared-identity matching within linked sources. Next: live ACC validation and additional format adapters.
 - Explore optional hide/isolate synchronization once identities are mapped.
 - Explore Clash/Issue context linking through an optional official integration.
 
-Scope remains camera, zoom, projection and clipping until these features are implemented and validated.
+Scope now includes linked element selection. Visibility, isolation, colors and remote transport remain future work. See REMOTE-DESIGN.md.

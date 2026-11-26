@@ -1,6 +1,6 @@
 using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Reflection;using System.CodeDom.Compiler;using Microsoft.CSharp;using Microsoft.Win32;using System.Xml;
 internal static class MultiBuild {
- public const string Version="1.3.0";
+ public const string Version="1.4.0";
  public static Dictionary<int,string> Detect(){var result=new Dictionary<int,string>();for(int year=2024;year<=2027;year++){
   string path=null;using(var k=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Autodesk\Navisworks Manage\"+(year-2003)+@".0\Location")){if(k!=null)path=k.GetValue("Path") as string;}
   if(String.IsNullOrEmpty(path))path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Autodesk","Navisworks Manage "+year);
@@ -17,7 +17,7 @@ internal static class MultiBuild {
     int year=item.Key;if(year<2024||year>2027)throw new Exception("Unsupported year");progress(5,"Preparing Navisworks Manage "+year);
     string relative="./Contents/"+deploy+"/"+year+"/",folder=Path.Combine(bundle,"Contents",deploy,year.ToString());Directory.CreateDirectory(folder);
     string dll=i==0?"MMTools.AccViewLink.dll":"MMTools.FloatingTools.dll";string src=Path.Combine(payload,"source");
-    var files=i==0?new[]{"AccViewLink.cs",year<2027?"SectionTransferLegacy.cs":"SectionTransfer.cs","SyncLease.cs","CameraComparison.cs"}:new[]{"FloatingRibbon.cs"};
+    var files=i==0?new[]{"AccViewLink.cs",year<2027?"SectionTransferLegacy.cs":"SectionTransfer.cs","SyncLease.cs","CameraComparison.cs","SelectionBridge.cs"}:new[]{"FloatingRibbon.cs"};
     var options=new CompilerParameters{GenerateExecutable=false,GenerateInMemory=false,OutputAssembly=Path.Combine(folder,dll),CompilerOptions="/optimize+ /platform:x64"+(year<2027?" /define:LEGACY_SECTION":"")};
     options.ReferencedAssemblies.AddRange(new[]{Path.Combine(item.Value,"Autodesk.Navisworks.Api.dll"),"System.dll","System.Core.dll","System.Web.Extensions.dll","System.Windows.Forms.dll","System.Drawing.dll","System.Security.dll"});
     using(var compiler=new CSharpCodeProvider()){var result=compiler.CompileAssemblyFromFile(options,files.Select(f=>Path.Combine(src,f)).ToArray());if(result.Errors.HasErrors)throw new Exception("Build for "+year+" failed: "+String.Join("; ",result.Errors.Cast<CompilerError>().Where(e=>!e.IsWarning).Select(e=>e.ErrorText)));}

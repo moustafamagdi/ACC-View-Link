@@ -19,3 +19,4 @@ Browser Setup.html
 !.env.example
 .vs/
 /source/Icons/Icons/
+/tests-runtime/

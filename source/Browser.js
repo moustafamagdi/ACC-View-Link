@@ -9,11 +9,18 @@
   window.__mhtAccTransfer?.remove();
   window.__mmAccViewLink?.remove();
   const token = '__PAIRING_TOKEN__', page = location.pathname + location.search, initialModels = viewer.getAllModels().slice();
+  const storageKey='mm-acc-view-link-v2';
+  function loadSettings(){try{const x=JSON.parse(window.localStorage?.getItem(storageKey)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}catch{return {};}}
+  const settings=loadSettings(),modelScope=location.origin+page;
+  settings.links=settings.links&&typeof settings.links==='object'?settings.links:{};
+  let savedLink=settings.links[modelScope]||null,reconnectTimer=null,reconnectAttempts=0,recovery=null,connectionGeneration=0;
+  function saveSettings(){try{const keys=Object.keys(settings.links);while(keys.length>30)delete settings.links[keys.shift()];window.localStorage?.setItem(storageKey,JSON.stringify(settings));}catch{}}
+  function savePanel(){settings.pinned=pinned;settings.position={left:parseFloat(root.style.left),top:parseFloat(root.style.top)};saveSettings();}
   let current = null, previous = null, busy = false, removed = false;
   let live=null,liveTimer=null,liveGeneration=0,liveWork=Promise.resolve();
   const root = document.createElement('div');
   root.id = 'mm-acc-view-link';
-  root.tabIndex=0;root.setAttribute('role','region');root.setAttribute('aria-label','ACC View Link controls');root.title='ACC View Link 1.3.0';
+  root.tabIndex=0;root.setAttribute('role','region');root.setAttribute('aria-label','ACC View Link controls');root.title='ACC View Link 1.4.0';
   const style=document.createElement('style');style.textContent=`
 #mm-acc-view-link{position:fixed;right:18px;top:142px;z-index:2147483647;width:224px;max-width:calc(100vw - 16px);padding:11px 12px;box-sizing:border-box;border:1px solid #8cd2df99;border-radius:14px;background:rgba(26,86,108,.82);color:white;opacity:.82;font:12px Segoe UI,Arial;box-shadow:0 3px 12px #0003;transition:opacity .18s,background .18s,box-shadow .18s}
 #mm-acc-view-link:hover,#mm-acc-view-link:focus-within,#mm-acc-view-link.mht-pinned,#mm-acc-view-link.mht-dragging{width:252px;opacity:1;background:rgba(20,44,61,.94);box-shadow:0 8px 28px #0004;border-color:#7196aa88;backdrop-filter:blur(8px)}
@@ -29,21 +36,21 @@
   const panel=document.createElement('div');panel.className='mht-body';
   const title = document.createElement('div'); title.textContent = '↔  ACC View Link';
   title.title='Drag to move';title.style.cssText = 'font-size:13px;font-weight:600;margin:0;padding:3px 0;width:140px;white-space:nowrap;cursor:grab;touch-action:none;user-select:none'; root.append(title);
-  let pinned=false,drag=null;
-  const pin=document.createElement('button');pin.className='mht-pin';pin.textContent='Pin';pin.title='Keep panel open';pin.setAttribute('aria-label','Keep panel open');pin.setAttribute('aria-pressed','false');
+  let pinned=settings.pinned===true,drag=null;
+  const pin=document.createElement('button');pin.className='mht-pin';pin.textContent='Pin';pin.title=pinned?'Unpin panel':'Keep panel open';pin.setAttribute('aria-label','Keep panel open');pin.setAttribute('aria-pressed',String(pinned));
   pin.style.cssText='position:absolute;right:34px;top:9px;width:34px;height:25px;border:1px solid #99c9d366;border-radius:5px;background:transparent;color:white;font:11px Segoe UI;cursor:pointer';root.append(pin);
   function panelClass(){root.className=drag?'mht-dragging':pinned?'mht-pinned':'';}
   function keepOnScreen(){
     const r=root.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight;
     root.style.left=Math.max(8,Math.min(r.left,w-r.width-8))+'px';root.style.top=Math.max(8,Math.min(r.top,h-r.height-8))+'px';root.style.right='auto';
   }
-  pin.onclick=()=>{pinned=!pinned;pin.setAttribute('aria-pressed',String(pinned));pin.title=pinned?'Unpin panel':'Keep panel open';panelClass();if(!pinned)pin.blur();keepOnScreen();};
+  pin.onclick=()=>{pinned=!pinned;pin.setAttribute('aria-pressed',String(pinned));pin.title=pinned?'Unpin panel':'Keep panel open';panelClass();if(!pinned)pin.blur();keepOnScreen();savePanel();};
   title.onpointerdown=e=>{
     if(e.button!==0)return;e.preventDefault();e.stopPropagation();
     const r=root.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};panelClass();title.setPointerCapture(e.pointerId);title.style.cursor='grabbing';
   };
   title.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;e.preventDefault();e.stopPropagation();root.style.left=(e.clientX-drag.x)+'px';root.style.top=(e.clientY-drag.y)+'px';root.style.right='auto';keepOnScreen();};
-  function endDrag(e){if(!drag||drag.id!==e.pointerId)return;drag=null;panelClass();title.style.cursor='grab';if(title.hasPointerCapture(e.pointerId))title.releasePointerCapture(e.pointerId);keepOnScreen();}
+  function endDrag(e){if(!drag||drag.id!==e.pointerId)return;drag=null;panelClass();title.style.cursor='grab';if(title.hasPointerCapture(e.pointerId))title.releasePointerCapture(e.pointerId);keepOnScreen();savePanel();}
   title.onpointerup=endDrag;title.onpointercancel=endDrag;title.onlostpointercapture=endDrag;
   window.addEventListener?.('resize',keepOnScreen);
   const panelObserver=window.ResizeObserver?new window.ResizeObserver(()=>keepOnScreen()):null;panelObserver?.observe(root);
@@ -56,19 +63,25 @@
   select.style.cssText = 'width:100%;padding:7px;border-radius:5px;color:#142c3d;background:white;border:0;margin-bottom:5px'; panel.append(select);
   label.htmlFor = select.id = 'mm-acc-session';
   const sectionLabel=document.createElement('label');sectionLabel.style.cssText='display:block;margin:10px 0;font-size:12px';
-  const includeSection=document.createElement('input');includeSection.type='checkbox';includeSection.checked=true;includeSection.style.marginRight='7px';
+  const includeSection=document.createElement('input');includeSection.type='checkbox';includeSection.checked=settings.includeSection!==false;includeSection.style.marginRight='7px';
   sectionLabel.append(includeSection,document.createTextNode('Include Section Box'));panel.append(sectionLabel);
-  includeSection.onchange=()=>updateLiveSection();
+  includeSection.onchange=()=>{settings.includeSection=includeSection.checked;saveSettings();return updateLiveSection();};
   const syncLabel=document.createElement('label');syncLabel.textContent='Live sync · Controller';syncLabel.style.cssText='display:block;font-size:12px;margin:10px 0 5px';panel.append(syncLabel);
   const syncSelect=document.createElement('select');syncSelect.id='mm-acc-sync';syncLabel.htmlFor=syncSelect.id;
   syncSelect.setAttribute('aria-label','Live sync controller');syncSelect.style.cssText=select.style.cssText;
   [['Off — manual transfer','off'],['Navis controls ACC','navis'],['ACC controls Navis','acc']].forEach(([text,value])=>syncSelect.add(new Option(text,value)));
   syncSelect.value='off';panel.append(syncSelect);syncSelect.onchange=()=>changeSync(syncSelect.value);
   const stopButton=document.createElement('button');stopButton.textContent='Stop sync';stopButton.hidden=true;stopButton.style.cssText='width:100%;padding:7px;background:#893b36;color:white;border:0;border-radius:5px';stopButton.onclick=()=>changeSync('off');panel.append(stopButton);
+  const selectionLabel=document.createElement('label');selectionLabel.style.cssText='display:block;margin:10px 0;font-size:12px';
+  const includeSelection=document.createElement('input');includeSelection.type='checkbox';includeSelection.id='mm-acc-selection';includeSelection.checked=settings.includeSelection===true;let selectionGeneration=0;
+  includeSelection.onchange=()=>{++selectionGeneration;settings.includeSelection=includeSelection.checked;saveSettings();if(live)live.selectionStamp=null;};selectionLabel.append(includeSelection,document.createTextNode(' Include selection in live sync'));panel.append(selectionLabel);
+  const resumeLabel=document.createElement('label');resumeLabel.style.cssText='display:block;margin:10px 0;font-size:12px';
+  const autoResume=document.createElement('input');autoResume.type='checkbox';autoResume.id='mm-acc-auto-resume';autoResume.checked=settings.autoResume===true;autoResume.onchange=()=>{settings.autoResume=autoResume.checked;saveSettings();};resumeLabel.append(autoResume,document.createTextNode(' Resume sync after reconnect'));panel.append(resumeLabel);
+  const connectionStatus=document.createElement('div');connectionStatus.setAttribute('role','status');connectionStatus.style.cssText='font-size:11px;color:#9bdae6;margin-top:8px';panel.append(connectionStatus);
   const status = document.createElement('div'); status.setAttribute('role', 'status');
   status.style.cssText = 'margin-top:10px;font-size:12px;line-height:1.5;overflow-wrap:anywhere';
   const buttons = [];const actions=document.createElement('div');actions.className='mht-actions';panel.append(actions);
-  function remove() { removed = true;changeSync('off');document.removeEventListener?.('visibilitychange',visibilityChanged);window.removeEventListener?.('pagehide',pageLeaving);window.removeEventListener?.('resize',keepOnScreen);panelObserver?.disconnect();root.remove(); }
+  function remove() { removed = true;++connectionGeneration;clearTimeout(reconnectTimer);reconnectTimer=null;recovery=null;changeSync('off');document.removeEventListener?.('visibilitychange',visibilityChanged);window.removeEventListener?.('pagehide',pageLeaving);window.removeEventListener?.('resize',keepOnScreen);panelObserver?.disconnect();root.remove(); }
   function say(message) { if (!removed) status.textContent = message; }
   function validate() {
     if (location.pathname + location.search !== page || findViewer() !== viewer) throw Error('ACC model changed. Close this panel and reopen it from Favorites.');
@@ -139,21 +152,95 @@
       headers: { 'X-MHT-Token': token, 'X-MHT-Binding': session.binding || '', ...(liveId?{'X-MHT-Sync':liveId}:{}), ...(data === undefined ? {} : {'Content-Type':'application/json'}) },
       body: data === undefined ? undefined : JSON.stringify(data), signal: AbortSignal.timeout(path === '/status' ? 2200 : 12000)
     });
-    const value = await r.json(); if (!r.ok) throw Error(value.error || 'Transfer failed'); return value;
+    const value = await r.json(); if (!r.ok){const e=Error(value.error || 'Transfer failed');e.status=r.status;throw e;} return value;
   }
-  async function discover() {
-    await changeSync('off',false);
-    say('Finding Navisworks sessions…'); current = null; select.replaceChildren();
-    const found = (await Promise.all([18762,18763,18764,18765,18766].map(async port => {
-      try { const s = await call({port}, '/status'); return s.ready ? {...s,port} : null; } catch { return null; }
-    }))).filter(Boolean);
-    if (removed) return;
-    if (!found.length) { say('Open ACC View Link in My Navis Tools with the model open, then click Refresh sessions.'); return; }
-    if (found.length > 1) { const opt = new Option('Choose matching Navisworks model', ''); select.add(opt); }
-    found.forEach((s,i)=>select.add(new Option(s.name + (s.navisVersion?' · Manage '+s.navisVersion:'') + ' · ' + s.process, String(i))));
-    select.onchange = async () => {await changeSync('off',false);current = select.value === '' ? null : found[Number(select.value)]; previous = null; say(current ? 'Connected · check that both windows show the same model.' : 'Choose the matching model.'); };
-    if (found.length === 1) { select.value = '0'; current = found[0]; }
-    say(current ? 'Connected · Manual mode · Choose a controller for live sync' : 'Choose the matching model.');
+  function sessionMatches(s,link){return !!link&&!!s.documentKey&&s.documentKey===link.documentKey&&s.revision===link.revision&&s.navisVersion===link.navisVersion&&(!link.accRevision||link.accRevision===accRevision());}
+  function rememberCurrent(){
+    if(!current?.documentKey)throw Error('Update the Navisworks plugin to save a model link.');
+    savedLink={accRevision:accRevision(),documentKey:current.documentKey,revision:current.revision,navisVersion:current.navisVersion,elements:[],sourceLinks:[]};settings.links[modelScope]=savedLink;saveSettings();say('Model link saved for this exact model revision.');
+  }
+  async function sessions(){return (await Promise.all([18762,18763,18764,18765,18766].map(async port=>{try{const s=await call({port},'/status');return s.ready?{...s,port}:null;}catch{return null;}}))).filter(Boolean);}
+  function populate(found,chosen){
+    select.replaceChildren();select.add(new Option('Choose matching Navisworks model',''));
+    found.forEach((s,i)=>select.add(new Option(s.name+(s.navisVersion?' · Manage '+s.navisVersion:'')+' · '+s.process,String(i))));
+    current=chosen||null;select.value=current?String(found.indexOf(current)):'';
+    select.onchange=async()=>{await changeSync('off',false);current=select.value===''?null:found[Number(select.value)];previous=null;connectionStatus.textContent=current?'Connected · link the matching models once':'Choose a model';say(current?'Connected · check the model, then choose Remember model link.':'Choose the matching model.');};
+  }
+  async function discover(){
+    const epoch=++connectionGeneration;clearTimeout(reconnectTimer);recovery=null;await changeSync('off',false);
+    say('Finding Navisworks sessions…');const found=await sessions();if(removed||epoch!==connectionGeneration)return;
+    const matches=found.filter(s=>sessionMatches(s,savedLink));
+    // Never silently substitute a different model when a saved link is missing or outdated.
+    const chosen=matches.length===1?matches[0]:!savedLink&&found.length===1?found[0]:null;
+    populate(found,chosen);connectionStatus.textContent=chosen?'Connected · Manual mode':savedLink?'Saved model unavailable, changed or open twice':'Disconnected';
+    say(chosen?(matches.length===1?'Saved model matched · Manual mode':'Connected · verify the model and remember the link'):found.length?'Choose the matching model; changed revisions need a new link.':'Open ACC View Link in Navisworks, then Refresh sessions.');
+  }
+  function recoverable(e){return (!e.status&&(/network|fetch|timed out|timeout|tab hidden|connection/i.test(e.message)||e.name==='TypeError'||e.name==='TimeoutError'))||[408,429,503].includes(e.status)||(e.status===409&&/model or session changed/i.test(e.message));}
+  function scheduleReconnect(){
+    if(removed||!recovery||document.hidden)return;clearTimeout(reconnectTimer);
+    if(reconnectAttempts>=8){connectionStatus.textContent='Disconnected · retry limit reached';say('Open Navisworks and click Reconnect.');return;}
+    reconnectTimer=setTimeout(reconnect,Math.min(30000,1000*Math.pow(2,reconnectAttempts++)));
+  }
+  async function suspendConnection(owner,error){
+    const candidate=current,retry=!!candidate&&recoverable(error),epoch=++connectionGeneration;
+    clearTimeout(reconnectTimer);recovery=retry?{session:candidate,mode:owner?.mode||'off'}:null;reconnectAttempts=0;
+    ++liveGeneration;clearTimeout(liveTimer);live=null;syncSelect.value='off';liveUI();
+    if(owner)try{await call(owner.session,'/sync/stop',{id:owner.id});}catch{}
+    if(removed||epoch!==connectionGeneration)return;
+    connectionStatus.textContent=retry?(document.hidden?'Paused · tab hidden':'Disconnected · reconnecting'):'Sync stopped';say(error.message);if(retry)scheduleReconnect();
+  }
+  async function reconnect(){
+    reconnectTimer=null;const pending=recovery,epoch=connectionGeneration;if(!pending||removed||document.hidden)return;
+    try{validate();}catch(e){recovery=null;connectionStatus.textContent='Model changed · reopen the panel';say(e.message);return;}
+    const found=await sessions();if(removed||pending!==recovery||epoch!==connectionGeneration)return;
+    const matches=found.filter(s=>pending.session.documentKey?sessionMatches(s,pending.session):s.binding===pending.session.binding&&s.process===pending.session.process);
+    if(matches.length!==1){connectionStatus.textContent=matches.length>1?'Ambiguous sessions · choose manually':'Waiting for the same model revision';scheduleReconnect();return;}
+    const chosen=matches[0];if(chosen.syncActive){connectionStatus.textContent='Another session owns sync · waiting';scheduleReconnect();return;}
+    populate(found,chosen);recovery=null;reconnectAttempts=0;connectionStatus.textContent='Reconnected · Manual mode';
+    if(autoResume.checked&&!busy&&pending.mode!=='off')await changeSync(pending.mode);else say('Connection restored. Choose a controller to resume.');
+  }
+  const externalMaps=new Map();
+  function accKey(model){const data=model.getData?.()||{},node=model.getDocumentNode?.();const urn=data.urn||node?.getRootNode?.()?.urn?.()||'',guid=node?.data?.guid||data.guid||'';if(!urn&&!guid)throw Error('ACC model identity is unavailable. Wait for loading to finish.');return JSON.stringify([urn,guid]);}
+  function accRevision(){return JSON.stringify(initialModels.map(accKey).sort());}
+  function nativeKey(item){return JSON.stringify([item.sourceKey,item.path,item.guid,item.signature]);}
+  function selectionReady(){validate();if(!current?.selectionTransfer)throw Error('Selection transfer requires the updated Navisworks plugin.');if(!sessionMatches(current,savedLink))throw Error('Remember the matching model link before transferring selection.');}
+  function selectedACC(){const items=(viewer.getAggregateSelection?.()||[{model:viewer.model,selectionSet:viewer.getSelection?.()||[]}]).flatMap(group=>(group.selectionSet||[]).map(id=>({model:group.model,id})));if(items.length>64)throw Error('Select no more than 64 elements.');return items;}
+  function externalId(item){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('ACC properties timed out.')),8000);item.model.getProperties(item.id,p=>{clearTimeout(timer);p.externalId?resolve(String(p.externalId)):reject(Error('This ACC element has no external identity.'));},e=>{clearTimeout(timer);reject(Error('ACC element properties unavailable.'));});});}
+  function externalMap(model){if(!externalMaps.has(model)){const promise=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('ACC identity map timed out.')),10000);const done=v=>{clearTimeout(timer);resolve(v);},fail=()=>{clearTimeout(timer);reject(Error('ACC identity map unavailable.'));};if(model.getExternalIdMappingAsync)model.getExternalIdMappingAsync().then(done,fail);else if(model.getExternalIdMapping)model.getExternalIdMapping(done,fail);else fail();}).catch(e=>{externalMaps.delete(model);throw e;});externalMaps.set(model,promise);}return externalMaps.get(model);}
+  async function linkSelectedPair(){
+    selectionReady();const session=current,link=savedLink,selected=selectedACC();if(selected.length!==1)throw Error('Select exactly one corresponding element in each application.');
+    const packet=await call(session,'/selection');if(packet.items?.length!==1)throw Error('Select exactly one corresponding element in Navisworks.');if(packet.revision!==link.revision)throw Error('Model revision changed; remember the model again.');
+    const native=packet.items[0],acc=selected[0],external=await externalId(acc),modelKey=accKey(acc.model);validate();if(current!==session||savedLink!==link||removed)return;if(initialModels.filter(m=>accKey(m)===modelKey).length!==1)throw Error('ACC source identity is ambiguous.');
+    const other=(link.sourceLinks||[]).find(x=>(x.nativeSourceKey===native.sourceKey&&x.accModelKey!==modelKey)||(x.accModelKey===modelKey&&x.nativeSourceKey!==native.sourceKey));if(other)throw Error('A source model is already linked differently. Forget the model link before remapping.');
+    link.elements=(link.elements||[]).filter(x=>nativeKey(x.native)!==nativeKey(native)&&!(x.accModelKey===modelKey&&x.externalId===external));link.elements.push({native,accModelKey:modelKey,externalId:external});
+    if(link.elements.length>500)link.elements.shift();
+    link.sourceLinks=(link.sourceLinks||[]).filter(x=>x.nativeSourceKey!==native.sourceKey);link.sourceLinks.push({nativeSourceKey:native.sourceKey,accModelKey:modelKey,automatic:native.externalId===external&&!!native.category,category:native.category,property:native.property,identifier:native.identifier});
+    saveSettings();say(native.externalId===external&&!!native.category?'Pair linked · shared identities enabled for this source model.':'Pair linked · identities differ; other elements need explicit pairs.');
+  }
+  async function transferSelection(direction,owner){
+    selectionReady();const session=current,link=savedLink,generation=liveGeneration,option=selectionGeneration;
+    const valid=()=>{validate();return !removed&&current===session&&savedLink===link&&(!owner||(live===owner&&generation===liveGeneration&&option===selectionGeneration&&includeSelection.checked));};
+    if(direction==='navis'){
+      const packet=await call(session,'/selection',undefined,owner?.id);if(!valid())return;if(packet.revision!==link.revision)throw Error('Model revision changed. Remember the model again.');
+      const stamp=JSON.stringify(packet.items.map(nativeKey));if(owner&&owner.selectionStamp===stamp)return;
+      const groups=new Map();
+      for(const native of packet.items){const explicit=(link.elements||[]).find(x=>nativeKey(x.native)===nativeKey(native)),source=(link.sourceLinks||[]).find(x=>x.nativeSourceKey===native.sourceKey);const modelKey=explicit?.accModelKey||source?.accModelKey,id=explicit?.externalId||(source?.automatic?native.externalId:null);
+       const candidates=initialModels.filter(m=>accKey(m)===modelKey);if(!id||candidates.length!==1)throw Error('Selected element is not linked. Select its counterpart and use Link selected pair.');const model=candidates[0],map=await externalMap(model);if(!valid())return;const dbId=map[id];if(!Number.isInteger(dbId))throw Error('Linked ACC element is missing in this revision.');if(!groups.has(model))groups.set(model,[]);groups.get(model).push(dbId);
+      }
+      if(!valid())return;
+      const target=initialModels.map(model=>({model,ids:groups.get(model)||[]}));
+      if(viewer.setAggregateSelection){
+       const before=initialModels.map(model=>({model,ids:(viewer.getAggregateSelection?.()||[]).find(g=>g.model===model)?.selectionSet||[]}));
+       try{viewer.setAggregateSelection(target,true);if(viewer.getAggregateSelection){const actual=viewer.getAggregateSelection();if(target.some(t=>JSON.stringify([...t.ids].sort((a,b)=>a-b))!==JSON.stringify([...(actual.find(g=>g.model===t.model)?.selectionSet||[])].sort((a,b)=>a-b))))throw Error('ACC could not select all requested elements (selection may be locked).');}}catch(e){viewer.setAggregateSelection(before,true);throw e;}
+      }else if(initialModels.length===1&&viewer.select)viewer.select(target[0].ids,initialModels[0]);else throw Error('This ACC viewer cannot apply multi-model selection.');
+      if(owner)owner.selectionStamp=stamp;
+    }else{
+      const selected=selectedACC(),stamp=JSON.stringify(selected.map(x=>[accKey(x.model),x.id]));if(owner&&owner.selectionStamp===stamp)return;const items=[];
+      for(const item of selected){const modelKey=accKey(item.model),id=await externalId(item);if(!valid())return;const explicit=(link.elements||[]).find(x=>x.accModelKey===modelKey&&x.externalId===id);
+       if(explicit)items.push(explicit.native);else{const source=(link.sourceLinks||[]).find(x=>x.accModelKey===modelKey&&x.automatic);if(!source)throw Error('Selected element is not linked. Use Link selected pair first.');const found=await call(session,'/selection/find',{items:[{sourceKey:source.nativeSourceKey,externalId:id,category:source.category,property:source.property,identifier:source.identifier}]},owner?.id);if(!valid())return;if(found.revision!==link.revision)throw Error('Model revision changed. Remember the model again.');items.push(found.items[0]);}
+      }
+      if(!valid())return;await call(session,'/selection',{items,revision:link.revision},owner?.id);if(owner&&valid())owner.selectionStamp=stamp;
+    }
   }
   function read() {
     validate(); const s = viewer.getState({viewport:true}).viewport, o = offset();
@@ -194,22 +281,23 @@
       if(generation!==liveGeneration||removed)return;
       say((owner.mode==='navis'?'LIVE · Navis controls ACC':'LIVE · ACC controls Navis')+(enabled?' · Section ON':' · Section OFF'));
       liveTimer=setTimeout(()=>tick(owner),0);
-    }).catch(async e=>{const old=live;live=null;syncSelect.value='off';liveUI();if(old)try{await call(old.session,'/sync/stop',{id:old.id});}catch{}say('Sync stopped · '+e.message);});
+    }).catch(async e=>{if(live===owner&&!removed)await suspendConnection(owner,e);});
     return liveWork;
   }
   function changeSync(mode,announce=true){
+    if(announce){++connectionGeneration;clearTimeout(reconnectTimer);recovery=null;}
     const generation=++liveGeneration;clearTimeout(liveTimer);liveTimer=null;syncSelect.value=mode;liveUI();
     liveWork=liveWork.then(async()=>{
-      const old=live;live=null;liveUI();if(old)await call(old.session,'/sync/stop',{id:old.id});
+      const old=live;live=null;liveUI();if(old)try{await call(old.session,'/sync/stop',{id:old.id});}catch(e){if(!recoverable(e))throw e;}
       if(generation!==liveGeneration)return;
-      if(mode==='off'||removed){syncSelect.value='off';if(announce)say('Live sync stopped · Manual mode');return;}
+      if(mode==='off'||removed){syncSelect.value='off';connectionStatus.textContent=current?'Connected · Manual mode':'Disconnected';if(announce)say('Live sync stopped · Manual mode');return;}
       if(busy)throw Error('Wait for the current transfer to finish.');
       validate();sectionReady();if(!current?.liveSync)throw Error('Live sync needs ACC View Link 1.2 in Navisworks.');
       if(document.hidden)throw Error('Keep the ACC tab visible to start live sync.');
       const session=current,result=await call(session,'/sync/start',{direction:mode,includeSection:includeSection.checked});
       if(generation!==liveGeneration||removed){await call(session,'/sync/stop',{id:result.id});return;}
-      live={session,id:result.id,mode,generation,baseline:false};liveUI();say(mode==='navis'?'LIVE · Navis controls ACC':'LIVE · ACC controls Navis');liveTimer=setTimeout(()=>tick(live),0);
-    }).catch(e=>{if(generation===liveGeneration){live=null;syncSelect.value='off';liveUI();say('Sync stopped · '+e.message);}});
+      live={session,id:result.id,mode,generation,baseline:false};settings.lastController=mode;saveSettings();connectionStatus.textContent='Connected · Live';liveUI();say(mode==='navis'?'LIVE · Navis controls ACC':'LIVE · ACC controls Navis');liveTimer=setTimeout(()=>tick(live),0);
+    }).catch(e=>{if(generation===liveGeneration){live=null;syncSelect.value='off';liveUI();connectionStatus.textContent='Sync unavailable';say('Sync stopped · '+e.message);}});
     return liveWork;
   }
   async function tick(owner){
@@ -222,27 +310,36 @@
         if(live!==owner||generation!==liveGeneration||removed)return;
         validate();if(!equivalent(p,read())){apply(p,owner.baseline);owner.baseline=true;}
       }else await call(owner.session,'/camera',read(),owner.id);
+      if(includeSelection.checked&&live===owner&&generation===liveGeneration)await transferSelection(owner.mode,owner);
       if(live===owner&&generation===liveGeneration)liveTimer=setTimeout(()=>tick(owner),300);
-    }catch(e){if(live===owner&&generation===liveGeneration){await changeSync('off',false);say('Sync stopped · '+e.message);}}
+    }catch(e){if(live===owner&&generation===liveGeneration){await suspendConnection(owner,e);}}
   }
-  function visibilityChanged(){if(document.hidden)changeSync('off');}
-  function pageLeaving(){const owner=live;++liveGeneration;clearTimeout(liveTimer);live=null;if(owner)fetch('http://localhost:'+owner.session.port+'/sync/stop',{method:'POST',keepalive:true,headers:{'X-MHT-Token':token,'X-MHT-Binding':owner.session.binding,'Content-Type':'application/json'},body:JSON.stringify({id:owner.id})}).catch(()=>{});}
+  function visibilityChanged(){if(document.hidden){if(live)suspendConnection(live,Error('ACC tab hidden; updates paused.'));}else if(recovery)scheduleReconnect();}
+  function pageLeaving(){clearTimeout(reconnectTimer);recovery=null;const owner=live;++liveGeneration;clearTimeout(liveTimer);live=null;if(owner)fetch('http://localhost:'+owner.session.port+'/sync/stop',{method:'POST',keepalive:true,headers:{'X-MHT-Token':token,'X-MHT-Binding':owner.session.binding,'Content-Type':'application/json'},body:JSON.stringify({id:owner.id})}).catch(()=>{});}
   document.addEventListener?.('visibilitychange',visibilityChanged);window.addEventListener?.('pagehide',pageLeaving);
   function button(text, action, needsSession=true, secondary=false) {
     const b=document.createElement('button'); b.textContent=text;
     b.style.cssText='display:block;width:100%;margin:0;padding:8px 4px;border:1px solid '+(secondary?'#638297':'#d7ecf6')+';border-radius:6px;background:'+(secondary?'#213e51':'#e7f4fa')+';color:'+(secondary?'white':'#123244')+';cursor:pointer;font:600 13px Segoe UI';
     b.onclick=async()=>{
       if(busy)return; if(needsSession&&!current){say('Choose a Navisworks model first.');return;}
+      if(text!=='Reconnect'){++connectionGeneration;clearTimeout(reconnectTimer);recovery=null;}
       busy=true;buttons.forEach(x=>x.disabled=true);select.disabled=true;includeSection.disabled=true;
-      try {await changeSync('off',false);if(needsSession)validate();const result=await action();if(result)say(result);} catch(e) {say(e.message==='Failed to fetch'?'Connection unavailable. Open ACC View Link in Navisworks and refresh sessions.':e.message);}
+      try {await changeSync('off',false);if(needsSession)validate();const result=await action();if(result)say(result);} catch(e) {if(e.name==='TypeError'||e.name==='TimeoutError'||e.status===503)await suspendConnection(null,e);else say(e.message);}
       finally{busy=false;buttons.forEach(x=>x.disabled=false);liveUI();}
     }; buttons.push(b);actions.append(b);
   }
   button('Refresh sessions',discover,false,true);
+  button('Remember model link',async()=>rememberCurrent(),true,true);
+  button('Forget model link',async()=>{delete settings.links[modelScope];savedLink=null;saveSettings();say('Saved model and element links removed.');},false,true);
+  button('Reconnect',async()=>{if(!recovery&&current)recovery={session:current,mode:'off'};reconnectAttempts=0;if(recovery)await reconnect();else await discover();},false,true);
   button('Navis → ACC',async()=>{sectionReady();const s=current;const p=await call(s,'/camera'+(includeSection.checked?'?includeSection=1':''));if(removed)return;apply(p);return 'Done · Navis → ACC'+(includeSection.checked?' · Section included':'');});
   button('ACC → Navis',async()=>{sectionReady();await call(current,'/camera',read());return 'Done · ACC → Navis'+(includeSection.checked?' · Section included':'');});
+  button('Link selected pair',linkSelectedPair,true,true);
+  button('Selection Navis → ACC',async()=>{await transferSelection('navis');return 'Selection transferred to ACC';});
+  button('Selection ACC → Navis',async()=>{await transferSelection('acc');return 'Selection transferred to Navisworks';});
   button('Undo ACC view',async()=>{if(!previous)throw Error('No transferred ACC view to undo.');const now=snapshot(!!previous.section);try{restore(previous);}catch(e){restore(now);throw e;}previous=now;return 'Previous ACC view restored';},true,true);
   button('Undo Navis view',async()=>{await call(current,'/undo',{});return 'Previous Navisworks view restored';},true,true);
-  panel.append(status);document.body.append(root);
+  panel.append(status);document.body.append(root);panelClass();
+  if(settings.position&&Number.isFinite(settings.position.left)&&Number.isFinite(settings.position.top)){root.style.left=settings.position.left+'px';root.style.top=settings.position.top+'px';root.style.right='auto';if(root.getBoundingClientRect)keepOnScreen();}
   window.__mmAccViewLink={remove};discover();
 })()
