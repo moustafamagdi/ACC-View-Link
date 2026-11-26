@@ -1,0 +1,21 @@
+# Generated installers, bundles and build reports
+/dist/
+/installer-payload-*/
+/InstallerPayload*.zip
+/LastBuildDirectory.txt
+/Compatibility-*.txt
+/Toggle-validation-*.json
+/Installer-validation*.txt
+*.dll
+*.exe
+*.pdb
+*.tmp
+*.log
+# Per-user pairing and generated bookmark page: NEVER commit
+pairing.dat
+Browser Setup.html
+.env
+.env.*
+!.env.example
+.vs/
+/source/Icons/Icons/
