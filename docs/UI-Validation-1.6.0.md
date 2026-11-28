@@ -1,5 +1,7 @@
 # 1.6.0 UI verification
 
+Updated live acceptance checklist: [28 November 2026](LIVE-TEST-CHECKLIST-1.6.0.md). The results below are automated/fixture evidence, not completed live ACC acceptance.
+
 Run `node source/BrowserTests.cjs`, `node source/WorkflowTests.cjs`, `node source/LiveSyncTests.cjs`.
 For actual DOM/CSS verification install Playwright in a development dependency directory, set NODE_PATH accordingly, and run `node source/PanelUITests.cjs`. This test launches an isolated headless Edge with a synthetic ACC origin and mocked local service; it does not control the user's ACC session or model. Requires installed Edge.
 

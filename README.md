@@ -66,7 +66,7 @@ Each Windows user creates their own favorite. Do not share the generated setup p
 | Transfer, selection, reconnect and live ownership | Automated browser regression suites passed |
 | v1.6.0 end-to-end with a real ACC project | Acceptance testing still pending; earlier live use confirmed selection in both directions |
 
-See the [current test checklist](docs/Test-Matrix-1.6.0.csv) and [UI validation details](docs/UI-Validation-1.6.0.md). Targeted compatibility is not a claim that every environment has been tested.
+Start with the [updated live test checklist — 28 Nov 2026](docs/LIVE-TEST-CHECKLIST-1.6.0.md), including steps, pass criteria and result templates. See also the [automated evidence summary](docs/Test-Matrix-1.6.0.csv) and [UI validation details](docs/UI-Validation-1.6.0.md). Targeted compatibility is not a claim that every environment has been tested.
 
 ## Selection behavior and performance
 
