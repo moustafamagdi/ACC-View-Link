@@ -1,0 +1,67 @@
+{
+  "version": "1.6.0",
+  "createdAt": "2026-11-28T05:29:52.305Z",
+  "scope": "Automated contract tests; not live ACC acceptance or a latency benchmark",
+  "results": [
+    {
+      "id": "T02-N",
+      "name": "Manual exact selection; no camera or section requests",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "T07-N",
+      "name": "Live Selection only renews lease without view updates",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "E03-N",
+      "name": "Empty source clears selection only",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "E02-N",
+      "name": "64 selected elements accepted; 65 rejected atomically",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "T02-A",
+      "name": "Manual exact selection; no camera or section requests",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "T07-A",
+      "name": "Live Selection only renews lease without view updates",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "E03-A",
+      "name": "Empty source clears selection only",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "E02-A",
+      "name": "64 selected elements accepted; 65 rejected atomically",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "T09",
+      "name": "Ten controller switches through visible UI",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    },
+    {
+      "id": "T10",
+      "name": "Stop leaves no scheduled updates",
+      "status": "PASS",
+      "layer": "mocked browser + local-service contract"
+    }
+  ]
+}

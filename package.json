@@ -1,0 +1,12 @@
+{
+  "name": "acc-view-link-tests",
+  "private": true,
+  "version": "1.6.0",
+  "scripts": {
+    "test": "node source/BrowserTests.cjs && node source/WorkflowTests.cjs && node source/LiveSyncTests.cjs && node source/AcceptanceTests.cjs",
+    "test:ui": "node source/PanelUITests.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

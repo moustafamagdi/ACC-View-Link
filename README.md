@@ -66,7 +66,7 @@ Each Windows user creates their own favorite. Do not share the generated setup p
 | Transfer, selection, reconnect and live ownership | Automated browser regression suites passed |
 | v1.6.0 end-to-end with a real ACC project | Acceptance testing still pending; earlier live use confirmed selection in both directions |
 
-Start with the [updated live test checklist — 28 Nov 2026](docs/LIVE-TEST-CHECKLIST-1.6.0.md), including steps, pass criteria and result templates. See also the [automated evidence summary](docs/Test-Matrix-1.6.0.csv) and [UI validation details](docs/UI-Validation-1.6.0.md). Targeted compatibility is not a claim that every environment has been tested.
+Start with the [updated English live test checklist — 28 Nov 2026](docs/LIVE-TEST-CHECKLIST-1.6.0.en.md) ([العربية](docs/LIVE-TEST-CHECKLIST-1.6.0.md)), including steps, pass criteria and result templates. See also the [automated evidence summary](docs/Test-Matrix-1.6.0.csv) and [UI validation details](docs/UI-Validation-1.6.0.md). Targeted compatibility is not a claim that every environment has been tested.
 
 ## Selection behavior and performance
 
@@ -112,6 +112,8 @@ node .\source\WorkflowTests.cjs
 ```
 
 `Build.ps1` creates the installer under `dist/` and validates version-specific compilation. `Build-Installer.ps1` builds only the distributable installer. Native sample tests are available through `Test-Native.ps1 -Year 2024` or `-Year 2027`; they launch a separate Navisworks process with an Autodesk sample model. See [UI validation](docs/UI-Validation-1.6.0.md) for the Playwright/Edge fixture.
+
+Run the mapped test suite with `npm ci` then `.\Test-Automated.ps1 -IncludeEdge`. Add `-NativeYears 2027` for actual Navisworks sample/API tests. See [automated testing and results](docs/AUTOMATED-TESTING.md) for coverage and limits.
 
 For an issue, include your tool version, Manage year, browser, Docs/Coordination viewer, direction, content choice and a short reproduction. Remove project URLs, tokens and confidential model information first.
 

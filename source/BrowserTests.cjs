@@ -30,6 +30,14 @@ async function run(docs,scale,unit){
  checkbox.checked=false;await click('Navis → ACC');near([cuts[0].w],[oldCuts[0].w]);cuts=[{x:0,y:1,z:0,w:-99}];
  checkbox.checked=true;packet.section.planes=[];await click('Navis → ACC');assert(cuts.length===0);cuts=[{x:0,y:1,z:0,w:-99}];
  packet.section.planes=[[0,0,0,1]];await click('Navis → ACC');assert(status.textContent==='Invalid section normal.');assert(cuts[0].w===-99);
+ // C02/C03: six rotated clipping planes, both manual directions, then clipping off.
+ const angle=Math.PI/5,a=[Math.cos(angle),Math.sin(angle),0],b=[-Math.sin(angle),Math.cos(angle),0];
+ const local=[...a,-10,...a.map(x=>-x),-8,...b,-9,...b.map(x=>-x),-7,0,0,1,-6,0,0,-1,-5];
+ const planes=Array.from({length:6},(_,i)=>local.slice(i*4,i*4+4));
+ packet.section.planes=planes.map(p=>[...p.slice(0,3),(p[3]-p.slice(0,3).reduce((sum,x,i)=>sum+x*o[i],0))*scale]);
+ await click('Navis → ACC');assert.strictEqual(cuts.length,6);cuts.forEach((p,i)=>near([p.x,p.y,p.z,p.w],planes[i]));
+ await click('ACC → Navis');posted.section.planes.forEach((p,i)=>near(p,packet.section.planes[i]));
+ packet.section.planes=[];await click('Navis → ACC');assert.strictEqual(cuts.length,0);await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,0);
  packet.section.planes=[];packet.orthographic=true;packet.height=23;await click('Navis → ACC');assert(viewport.isOrthographic);near([viewport.orthographicHeight],[23/scale]);await click('ACC → Navis');assert(posted.orthographic);near([posted.height],[23]);
  context.location.search='?entityId=b';await click('ACC → Navis');assert(status.textContent.includes('model changed'));
  return `${docs?'Docs':'Coordination'} ${unit}: unit/offset conversion, section transfer/off, rollback, invalid data, document change PASS`;
