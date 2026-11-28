@@ -76,6 +76,8 @@ A selection lookup failure during live sync shows a warning; other enabled view/
 
 The native search was optimized in 1.5.4. One project-element benchmark improved from **9,247 ms to 369 ms**; repeat lookups are cached. This measures native lookup only, not full browser transfer time or a guarantee for other models. The ACC identity map may take longer to build on first use. [Benchmark evidence](docs/Selection-Performance-1.5.4.json)
 
+Latest [live integration results — 28 November 2026](docs/Live-Integration-2026-11-28.md): three-element selection round trips and manual straight/rotated Section Box transfer and clearing were verified in Manage 2027 + Edge + Model Coordination. Warm selection transfers measured 152–722 ms across the tested directions; first Navis → ACC mapping took 2,836 ms. These are small-sample handler timings, not rendered-frame benchmarks or full Live/Docs acceptance.
+
 ## Troubleshooting
 
 | Symptom | What to check |

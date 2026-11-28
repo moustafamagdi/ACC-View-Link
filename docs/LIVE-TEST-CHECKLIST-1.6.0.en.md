@@ -9,8 +9,8 @@ This is the English version of the 47-case checklist. IDs match the Arabic versi
 - The user previously confirmed selection in **both directions**, but reported slow ACC → Navis selection. That is historical live evidence, not full acceptance of 1.6.0.
 - A native lookup benchmark improved from 9,247 ms to 369 ms for one project element. This is **not** end-to-end browser latency.
 - Browser contract tests, real Edge UI fixtures and isolated installer tests have passed. On 28 November, the native 2027 sample tests also passed, including 32 rotated boxes. See the automated report for scope.
-- **Full real-ACC acceptance remains pending.** Passing mocked APIs or native sample tests must not mark a real project case as passed.
-- Results: **NOT TESTED / PASS / FAIL / PARTIAL / BLOCKED**. All rows below are NOT TESTED for current live acceptance unless stated otherwise. 2025/2026 cases are BLOCKED until those environments are available.
+- **Targeted real-ACC results are available:** [live integration report, 28 November](Live-Integration-2026-11-28.md). Three-element selection round trips, numeric straight/rotated box transfer and manual clearing passed in Manage 2027 + Edge + Model Coordination. Full acceptance remains pending.
+- Results: **NOT TESTED / PASS / FAIL / PARTIAL / BLOCKED**. T02, T03 and C01–C03 are PARTIAL for the live scope documented in the report; all other rows are NOT TESTED for current live acceptance unless stated otherwise. 2025/2026 cases are BLOCKED until those environments are available.
 
 ## Preparation and recording
 
