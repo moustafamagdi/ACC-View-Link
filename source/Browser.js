@@ -20,7 +20,7 @@
   let live=null,liveTimer=null,liveGeneration=0,liveWork=Promise.resolve();
   const root = document.createElement('div');
   root.id = 'mm-acc-view-link';
-  root.tabIndex=0;root.setAttribute('role','region');root.setAttribute('aria-label','ACC View Link controls');root.title='ACC View Link 1.6.0';
+  root.tabIndex=0;root.setAttribute('role','region');root.setAttribute('aria-label','ACC View Link controls');root.title='ACC View Link 1.6.1';
   let uiMode='manual',direction=settings.lastController==='acc'?'acc':'navis',content=['view','selection','both'].includes(settings.content)?settings.content:settings.includeSelection?'both':'view';
   const viewEnabled=()=>content!=='selection',sectionEnabled=()=>viewEnabled()&&includeSection.checked;
   const style=document.createElement('style');style.textContent=`
@@ -122,7 +122,19 @@
     const floor=viewer.impl?.getCutPlaneSet?.('Autodesk.AEC.FloorSelector')||[];
     const inactive=p=>floor.some(q=>q.x===p.x&&q.y===p.y&&q.z===p.z&&q.w===p.w&&q.w<-1e19);
     const planes=(viewer.getCutPlanes()||[]).filter(p=>!inactive(p));
-    return planes.filter((p,i)=>!planes.slice(0,i).some(q=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z,p.w-q.w)<1e-8));
+    // Viewer clips n·x+w > 0. Same-facing parallel planes intersect at the
+    // greatest normalized w: keep that bound, including an active floor bound.
+    // Do not discard arbitrary extra planes or merge opposite-facing normals.
+    const reduced=[];
+    for(const p of planes){
+      const length=Math.hypot(p.x,p.y,p.z);
+      if(![p.x,p.y,p.z,p.w].every(Number.isFinite)||length<1e-10)throw Error('Invalid section plane.');
+      const q={x:p.x/length,y:p.y/length,z:p.z/length,w:p.w/length};
+      const same=reduced.find(r=>Math.hypot(q.x-r.x,q.y-r.y,q.z-r.z)<1e-12);
+      if(same){if(q.w>same.w)Object.assign(same,q);}else reduced.push(q);
+    }
+    if(reduced.length>6)throw Error('More than 6 independent clipping planes. Clear the floor selection or extra section planes, then retry.');
+    return reduced;
   }
   function readSection(){const o=offset(),s=unitScale();const packet={planes:effectivePlanes().map(p=>[p.x,p.y,p.z,(p.w-p.x*o[0]-p.y*o[1]-p.z*o[2])*s])};checkedPlanes(packet);return packet;}
   function checkedPlanes(section){if(!section||!Array.isArray(section.planes)||section.planes.length>6)throw Error('Invalid Section Box.');return section.planes.map(p=>{if(!Array.isArray(p)||p.length!==4||!p.every(Number.isFinite))throw Error('Invalid section plane.');const l=Math.hypot(...p.slice(0,3));if(l<1e-10)throw Error('Invalid section normal.');return p.map(x=>x/l);});}
@@ -216,7 +228,7 @@
   const externalMaps=new Map();
   function accKey(model){const data=model.getData?.()||{},node=model.getDocumentNode?.();const urn=data.urn||node?.getRootNode?.()?.urn?.()||'',guid=node?.data?.guid||data.guid||'';if(!urn&&!guid)throw Error('ACC model identity is unavailable. Wait for loading to finish.');return JSON.stringify([urn,guid]);}
   function nativeKey(item){return JSON.stringify([item.sourceKey,item.path,item.guid,item.signature]);}
-  function selectionReady(){validate();if(!current?.selectionTransfer)throw Error('Selection transfer requires the updated Navisworks plugin.');if(!current?.automaticSelection)throw Error('Update Navisworks ACC View Link to 1.6.0 for automatic selection.');}
+  function selectionReady(){validate();if(!current?.selectionTransfer)throw Error('Selection transfer requires the updated Navisworks plugin.');if(!current?.automaticSelection)throw Error('Update Navisworks ACC View Link to 1.6.1 for automatic selection.');}
   function accSelectionGroups(){
     const groups=typeof viewer.getAggregateSelection==='function'?viewer.getAggregateSelection():
       initialModels.length===1&&typeof viewer.getSelection==='function'?[{model:viewer.model,selection:viewer.getSelection()}]:null;

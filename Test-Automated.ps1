@@ -14,7 +14,7 @@ foreach($test in @('BrowserTests','WorkflowTests','LiveSyncTests','AcceptanceTes
 }
 if($IncludeEdge){Suite 'PanelUITests' 'Real Edge DOM/CSS; mocked viewer and server' { & node source/PanelUITests.cjs;if($LASTEXITCODE -ne 0){throw 'Edge UI test failed; run npm ci and ensure Microsoft Edge is installed.'} }}
 foreach($year in $NativeYears){Suite ("Native"+$year) 'Actual Navisworks API + loopback HTTP on bundled Autodesk sample; no real ACC viewer' { & .\Test-Native.ps1 -Year $year }}
-$report=[ordered]@{createdAt=(Get-Date).ToUniversalTime().ToString('o');version='1.6.0';realACC='NOT TESTED by this runner';suites=@($results.ToArray());acceptance=if(Test-Path tests-runtime/Acceptance-results.json){Get-Content tests-runtime/Acceptance-results.json -Raw|ConvertFrom-Json}else{$null}}
+$report=[ordered]@{createdAt=(Get-Date).ToUniversalTime().ToString('o');version='1.6.1';realACC='NOT TESTED by this runner';suites=@($results.ToArray());acceptance=if(Test-Path tests-runtime/Acceptance-results.json){Get-Content tests-runtime/Acceptance-results.json -Raw|ConvertFrom-Json}else{$null}}
 $report|ConvertTo-Json -Depth 10|Set-Content (Join-Path $run 'results.json')
 $lines=@('# Automated test results','','Real ACC project acceptance: **NOT TESTED**.','','| Suite | Layer | Result | Duration ms |','| --- | --- | --- | --- |')
 foreach($r in $results){$lines+='| '+$r.suite+' | '+$r.layer+' | '+$r.status+' | '+$r.durationMs+' |'}

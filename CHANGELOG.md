@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.1 — 2026-12-09 (installer prepared; live validation pending)
+
+- Fix ACC → Navis `Invalid Section Box` when a six-plane box coexists with parallel active floor bounds. Normalize and retain the tightest same-facing bound, preserving the visible intersection.
+- Explain genuinely unsupported clipping with more than six independent planes instead of silently dropping bounds.
+- Add floor/box regression tests; all five browser/workflow/UI suites and isolated installer checks for installed 2024/2027 APIs pass. See [diagnosis and validation](docs/Section-Fix-1.6.1.md).
+- Replace the browser favorite after installing; existing favorites embed the old code.
+
 ## 1.6.0 — 2026-11-26
 
 - Replace the browser action grid with Manual/Live, direction and View/Selection/Both segments and one primary action. Live requires an explicit Start; Stop appears only while starting/running.

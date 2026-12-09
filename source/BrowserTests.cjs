@@ -37,6 +37,25 @@ async function run(docs,scale,unit){
  packet.section.planes=planes.map(p=>[...p.slice(0,3),(p[3]-p.slice(0,3).reduce((sum,x,i)=>sum+x*o[i],0))*scale]);
  await click('Navis → ACC');assert.strictEqual(cuts.length,6);cuts.forEach((p,i)=>near([p.x,p.y,p.z,p.w],planes[i]));
  await click('ACC → Navis');posted.section.planes.forEach((p,i)=>near(p,packet.section.planes[i]));
+ // Active floor bounds can coexist with a box (8 raw planes). Preserve the
+ // intersection, whether the floor lies outside or trims the existing box.
+ const box=structuredClone(cuts);
+ const outside=[{x:0,y:0,z:-1,w:-87},{x:0,y:0,z:1,w:-12}];
+ viewer.impl={getCutPlaneSet:()=>outside};cuts=[...structuredClone(box),...outside];
+ await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,6);posted.section.planes.forEach((p,i)=>near(p,packet.section.planes[i]));
+ const inside=[{x:0,y:0,z:-2,w:-4},{x:0,y:0,z:3,w:-9}];
+ viewer.impl={getCutPlaneSet:()=>inside};cuts=[...structuredClone(box),...inside];
+ await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,6);
+ near(posted.section.planes.find(p=>p[2]===1),[0,0,1,(-3-o[2])*scale]);
+ near(posted.section.planes.find(p=>p[2]===-1),[0,0,-1,(-2+o[2])*scale]);
+ // Independent extra planes cannot be silently removed to meet the limit.
+ cuts=[...structuredClone(box),{x:1,y:0,z:1,w:-7}];const previousPost=posted;
+ await click('ACC → Navis');assert.strictEqual(posted,previousPost);assert(status.textContent.includes('independent clipping planes'));
+ // Inactive floor sentinels remain excluded; source vectors are not mutated.
+ const inactive=[{x:0,y:0,z:-1,w:-1e20},{x:0,y:0,z:1,w:-1e20}];
+ viewer.impl={getCutPlaneSet:()=>inactive};cuts=[...structuredClone(box),...inactive];const originalCuts=JSON.stringify(cuts);
+ await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,6);assert.strictEqual(JSON.stringify(cuts),originalCuts);
+ delete viewer.impl;
  packet.section.planes=[];await click('Navis → ACC');assert.strictEqual(cuts.length,0);await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,0);
  packet.section.planes=[];packet.orthographic=true;packet.height=23;await click('Navis → ACC');assert(viewport.isOrthographic);near([viewport.orthographicHeight],[23/scale]);await click('ACC → Navis');assert(posted.orthographic);near([posted.height],[23]);
  context.location.search='?entityId=b';await click('ACC → Navis');assert(status.textContent.includes('model changed'));
