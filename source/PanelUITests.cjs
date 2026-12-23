@@ -12,13 +12,13 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),ass
  assert(!(await body.isVisible()));assert.strictEqual(Math.round((await root.boundingBox()).width),204);
  const bg=await root.evaluate(e=>getComputedStyle(e).backgroundColor);assert(bg.includes('0.52'));
  await root.hover();await body.waitFor({state:'visible'});assert.strictEqual(Math.round((await root.boundingBox()).width),256);
- await page.waitForTimeout(220);await page.screenshot({path:path.join(__dirname,'../tests-runtime/UI-1.6.1-expanded.png')});
+ await page.waitForTimeout(220);await page.screenshot({path:path.join(__dirname,'../tests-runtime/UI-1.6.2-expanded.png')});
  await pin.click();await page.mouse.move(20,20);assert(await body.isVisible(),'Pin must retain expanded panel');
  await page.locator('#mm-mode-live').click();assert(await page.locator('#mm-acc-transfer').isVisible());assert(!(await page.getByRole('button',{name:'Stop sync',exact:true}).isVisible()));
  await page.locator('#mm-content-selection').click();assert(!(await page.locator('#mm-acc-section').isVisible()));
  await page.locator('#mm-acc-transfer').click();await page.getByRole('button',{name:'Stop sync',exact:true}).waitFor({state:'visible'});await page.getByRole('button',{name:'Stop sync',exact:true}).click();
  await page.locator('#mm-content-both').click();await page.locator('#mm-mode-manual').click();await page.getByRole('button',{name:'Connection settings',exact:true}).click();await page.getByRole('button',{name:'Refresh sessions',exact:true}).waitFor({state:'visible'});
- await pin.click();await page.mouse.move(20,20);await body.waitFor({state:'hidden'});await page.waitForTimeout(220);await page.screenshot({path:path.join(__dirname,'../tests-runtime/UI-1.6.1-collapsed.png')});
+ await pin.click();await page.mouse.move(20,20);await body.waitFor({state:'hidden'});await page.waitForTimeout(220);await page.screenshot({path:path.join(__dirname,'../tests-runtime/UI-1.6.2-collapsed.png')});
  await root.hover();await pin.click();await page.setViewportSize({width:320,height:480});await page.waitForFunction(()=>{const b=document.querySelector('#mm-acc-view-link').getBoundingClientRect();return b.right<=innerWidth&&b.bottom<=innerHeight;});const box=await root.boundingBox();assert(box.x>=0&&box.x+box.width<=320&&box.y>=0&&box.y+box.height<=480,'Panel must fit small viewport');
  assert.deepStrictEqual(errors,[]);console.log('PASS: real Edge DOM/CSS: hover expansion, 204px translucent collapse, 256px open, Pin/unpin, focus release on leave, settings, Live Start/Stop, selection-only visibility, small viewport bounds.');
  }finally{await browser.close();}

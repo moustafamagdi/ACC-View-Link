@@ -20,7 +20,7 @@
   let live=null,liveTimer=null,liveGeneration=0,liveWork=Promise.resolve();
   const root = document.createElement('div');
   root.id = 'mm-acc-view-link';
-  root.tabIndex=0;root.setAttribute('role','region');root.setAttribute('aria-label','ACC View Link controls');root.title='ACC View Link 1.6.1';
+  root.tabIndex=0;root.setAttribute('role','region');root.setAttribute('aria-label','ACC View Link controls');root.title='ACC View Link 1.6.2';
   let uiMode='manual',direction=settings.lastController==='acc'?'acc':'navis',content=['view','selection','both'].includes(settings.content)?settings.content:settings.includeSelection?'both':'view';
   const viewEnabled=()=>content!=='selection',sectionEnabled=()=>viewEnabled()&&includeSection.checked;
   const style=document.createElement('style');style.textContent=`
@@ -153,29 +153,60 @@
     const rotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(...a));
     return {boxes:[{min:center.toArray().map((x,i)=>x-half[i]),max:center.toArray().map((x,i)=>x+half[i]),rotation:rotation.toArray()}]};
   }
+  const sectionSet='Autodesk.Viewing.Extension.Section.SectionTool';
+  function activeFloor(){
+    return (viewer.impl?.getCutPlaneSet?.('Autodesk.AEC.FloorSelector')||[]).filter(p=>p.w>=-1e19);
+  }
+  function namedCuts(){
+    const impl=viewer.impl;
+    if(!impl?.getCutPlaneSets||!impl.getCutPlaneSet||!impl.setCutPlaneSet)return null;
+    const names=impl.getCutPlaneSets();
+    if(!Array.isArray(names)||!names.every(n=>typeof n==='string'))return null;
+    return new Map(names.map(n=>[n,(impl.getCutPlaneSet(n)||[]).map(p=>p.clone?.()||{...p})]));
+  }
+  function sectionMatches(section){
+    const o=offset(),s=unitScale();
+    const actual=checkedPlanes(readSection()),expected=checkedPlanes(section),anchor=viewer.getState({viewport:true}).viewport.target.map((x,i)=>(Number(x)+o[i])*s);
+    const same=(p,q)=>p.slice(0,3).every((x,i)=>Math.abs(x-q[i])<1e-7)&&Math.abs(p[3]-q[3]+p.slice(0,3).reduce((sum,x,i)=>sum+(x-q[i])*anchor[i],0))<1e-5;
+    return actual.length===expected.length&&expected.every(p=>actual.some(q=>same(p,q)));
+  }
   function applySection(section){
     const o=offset(),s=unitScale(),T=window.THREE||window.Autodesk?.Viewing?.Private?.THREE;if(!T?.Vector4)throw Error('Viewer section vectors are unavailable.');
     const local=checkedPlanes(section).map(p=>[p[0],p[1],p[2],p[3]/s+p[0]*o[0]+p[1]*o[1]+p[2]*o[2]]),smart=smartSection();
     if(smart){
       if(typeof smart.restoreToolState!=='function')throw Error('This Docs section version is not supported.');
-      const floor=viewer.impl?.getCutPlaneSet?.('Autodesk.AEC.FloorSelector')||[];
-      if(floor.some(p=>p.w>=-1e19))throw Error('Clear the Docs floor selection before transferring a Section Box.');
       viewer.setCutPlanes([]);
-      smart.restoreToolState(smartBox(local,T)||{planes:local.map(plane=>({plane}))},'1.0.0');
-    }else viewer.setCutPlanes(local.map(p=>new T.Vector4(...p)));
-    const actual=checkedPlanes(readSection()),expected=checkedPlanes(section),anchor=viewer.getState({viewport:true}).viewport.target.map((x,i)=>(Number(x)+o[i])*s);
-    const same=(p,q)=>p.slice(0,3).every((x,i)=>Math.abs(x-q[i])<1e-7)&&Math.abs(p[3]-q[3]+p.slice(0,3).reduce((sum,x,i)=>sum+(x-q[i])*anchor[i],0))<1e-5;
-    if(actual.length!==expected.length||expected.some(p=>!actual.some(q=>same(p,q))))throw Error('Viewer did not apply the requested section. Previous view restored.');
+      const box=smartBox(local,T),planes={planes:local.map(plane=>({plane}))};
+      smart.restoreToolState(box||planes,'1.0.0');
+      if(box&&!sectionMatches(section))smart.restoreToolState(planes,'1.0.0');
+    }else{
+      // The classic Section tool owns a separate set. Updating only the
+      // default set would intersect the new box with the previous one.
+      const sets=namedCuts();
+      if(sets?.get(sectionSet)?.length)viewer.impl.setCutPlaneSet(sectionSet,null);
+      viewer.setCutPlanes(local.map(p=>new T.Vector4(...p)));
+    }
+    if(!sectionMatches(section))throw Error('ACC clipping differs from Navisworks. Clear the existing ACC section and retry.');
   }
   function snapshot(withSection){
     const result={state:viewer.getState({viewport:true}),section:withSection?readSection():null},smart=smartSection();
+    if(withSection)result.sets=namedCuts();
     if(withSection&&smart){const state={};smart.getToolState(state,'1.0.0');result.smartState=structuredClone(state[smart.TOOL_SCHEMA]||null);}
     return result;
   }
   function restore(saved){
     if(viewer.restoreState(saved.state,{viewport:true},true)===false)throw Error('ACC could not restore this view.');
     if(Object.prototype.hasOwnProperty.call(saved,'smartState')){viewer.setCutPlanes([]);smartSection().restoreToolState(saved.smartState,'1.0.0');}
-    else if(saved.section)applySection(saved.section);
+    if(saved.sets){
+      const current=namedCuts();
+      for(const name of current.keys())if(name!=='Autodesk.AEC.FloorSelector'&&!saved.sets.has(name))viewer.impl.setCutPlaneSet(name,null);
+      for(const [name,planes] of saved.sets){
+        if(name==='Autodesk.AEC.FloorSelector')continue;
+        const now=current.get(name);
+        if(!now||now.length!==planes.length||planes.some((p,i)=>['x','y','z','w'].some(k=>p[k]!==now[i][k])))viewer.impl.setCutPlaneSet(name,planes);
+      }
+    }else if(saved.section&&!Object.prototype.hasOwnProperty.call(saved,'smartState'))applySection(saved.section);
+    if((saved.sets||Object.prototype.hasOwnProperty.call(saved,'smartState'))&&!sectionMatches(saved.section))throw Error('ACC could not restore the original clipping.');
   }
   async function call(session, path, data,liveId) {
     const r = await fetch('http://localhost:' + session.port + path, {
@@ -228,7 +259,7 @@
   const externalMaps=new Map();
   function accKey(model){const data=model.getData?.()||{},node=model.getDocumentNode?.();const urn=data.urn||node?.getRootNode?.()?.urn?.()||'',guid=node?.data?.guid||data.guid||'';if(!urn&&!guid)throw Error('ACC model identity is unavailable. Wait for loading to finish.');return JSON.stringify([urn,guid]);}
   function nativeKey(item){return JSON.stringify([item.sourceKey,item.path,item.guid,item.signature]);}
-  function selectionReady(){validate();if(!current?.selectionTransfer)throw Error('Selection transfer requires the updated Navisworks plugin.');if(!current?.automaticSelection)throw Error('Update Navisworks ACC View Link to 1.6.1 for automatic selection.');}
+  function selectionReady(){validate();if(!current?.selectionTransfer)throw Error('Selection transfer requires the updated Navisworks plugin.');if(!current?.automaticSelection)throw Error('Update Navisworks ACC View Link to 1.6.2 for automatic selection.');}
   function accSelectionGroups(){
     const groups=typeof viewer.getAggregateSelection==='function'?viewer.getAggregateSelection():
       initialModels.length===1&&typeof viewer.getSelection==='function'?[{model:viewer.model,selection:viewer.getSelection()}]:null;
@@ -304,12 +335,26 @@
     if(p.orthographic){if(!(p.height>1e-8&&p.height<1e12))throw Error('Invalid orthographic height.');}
     else if (!(p.fov > .01 && p.fov < 179)) throw Error('Invalid field of view.');
     if(includeSection.checked&&!p.section)throw Error('Navisworks did not provide section data.');
-    if(p.section)checkedPlanes(p.section);
+    if(p.section){
+      const expected=checkedPlanes(p.section),floor=activeFloor();
+      // A floor can remain enabled only if the requested box already
+      // implies each floor bound. Never silently change the selected level.
+      const origin=offset(),scale=unitScale();
+      for(const f of floor){
+        const length=Math.hypot(f.x,f.y,f.z),n=[f.x/length,f.y/length,f.z/length];
+        const w=(f.w/length-n.reduce((sum,x,i)=>sum+x*origin[i],0))*scale;
+        if(!expected.some(q=>Math.hypot(...n.map((x,i)=>x-q[i]))<1e-12&&q[3]>=w-1e-8))
+          throw Error('ACC floor selection conflicts with the requested section. Clear the selected level in ACC and retry.');
+      }
+    }
     const o=offset(),scale=unitScale(),before=snapshot(!!p.section),vp=structuredClone(before.state.viewport);
     Object.assign(vp,{eye:p.eye.map((x,i)=>x/scale-o[i]),target:p.target.map((x,i)=>x/scale-o[i]),up:p.up.slice(),projection:p.orthographic?'orthographic':'perspective',isOrthographic:!!p.orthographic,worldUpVector:[0,0,1]});
     if(p.orthographic){vp.orthographicHeight=p.height/scale;delete vp.fieldOfView;}else{vp.fieldOfView=p.fov;delete vp.orthographicHeight;}
     vp.pivotPoint=vp.target.slice();vp.distanceToOrbit=Math.hypot(...p.target.map((x,i)=>x-p.eye[i]))/scale;
-    try{restore({state:{viewport:vp},section:p.section});if(!keepUndo)previous=before;else if(p.section&&previous&&!previous.section){previous.section=before.section;if(Object.prototype.hasOwnProperty.call(before,'smartState'))previous.smartState=before.smartState;}}catch(e){restore(before);throw e;}
+    try{restore({state:{viewport:vp},section:p.section});if(!keepUndo)previous=before;else if(p.section&&previous&&!previous.section){previous.section=before.section;if(Object.prototype.hasOwnProperty.call(before,'smartState'))previous.smartState=before.smartState;}}catch(e){
+      try{restore(before);}catch(rollback){throw Error(e.message+' Restore failed: '+rollback.message);}
+      throw e;
+    }
   }
   function equivalent(a,b){
     const near=(x,y,t)=>Array.isArray(x)&&Array.isArray(y)&&x.length===y.length&&x.every((v,i)=>Math.abs(v-y[i])<t);

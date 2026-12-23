@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.2 (live validation pending)
+
+- Handle a pre-existing classic SectionTool clipping set when applying Navis → ACC. Preserve compatible floor bounds and reject conflicting levels before moving the camera.
+- Retry SmartSection box mismatches with explicit planes. Verify clipping after application and report rollback failures separately.
+- Browser fixtures cover classic box replacement, level conflicts, clear, partial application with rollback, and SmartSection fallback. All five automated suites and isolated installer checks on Manage 2024/2027 passed. Live project reproduction remains pending.
+- Replace the browser favorite using Browser setup to load the updated script.
+
 ## 1.6.1 — 2026-12-09 (installer prepared; live validation pending)
 
 - Fix ACC → Navis `Invalid Section Box` when a six-plane box coexists with parallel active floor bounds. Normalize and retain the tightest same-facing bound, preserving the visible intersection.

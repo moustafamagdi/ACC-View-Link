@@ -56,6 +56,43 @@ async function run(docs,scale,unit){
  viewer.impl={getCutPlaneSet:()=>inactive};cuts=[...structuredClone(box),...inactive];const originalCuts=JSON.stringify(cuts);
  await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,6);assert.strictEqual(JSON.stringify(cuts),originalCuts);
  delete viewer.impl;
+ // Navis → ACC with a separate classic section set, plus an active level.
+ const classic='Autodesk.Viewing.Extension.Section.SectionTool',floor='Autodesk.AEC.FloorSelector';
+ const sets=new Map([[classic,[{x:0,y:0,z:1,w:-1}]],[floor,outside]]);
+ const oldGet=viewer.getCutPlanes,oldSet=viewer.setCutPlanes;
+ viewer.impl={getCutPlaneSets:()=>Array.from(sets.keys()),getCutPlaneSet:k=>sets.get(k),
+   setCutPlaneSet:(k,v)=>v?sets.set(k,v):sets.delete(k)};
+ viewer.getCutPlanes=()=>Array.from(sets.values()).flat();
+ viewer.setCutPlanes=p=>sets.set('default',p);
+ await click('Navis → ACC');assert(status.textContent.startsWith('Done'),status.textContent);
+ assert(!sets.has(classic));assert.strictEqual(sets.get(floor),outside);assert.strictEqual(sets.get('default').length,6);
+ // A level tightening the requested box or preventing clear must stop before camera changes.
+ sets.set(floor,inside);const savedVp=structuredClone(viewport),savedBox=packet.section.planes;
+ packet.eye[0]+=scale;await click('Navis → ACC');assert(status.textContent.includes('floor selection'));near(viewport.eye,savedVp.eye);
+ packet.section.planes=[];await click('Navis → ACC');assert(status.textContent.includes('floor selection'));assert.strictEqual(sets.get('default').length,6);
+ packet.section.planes=savedBox;sets.set(floor,outside);sets.delete('default');sets.set(classic,structuredClone(box));
+ viewer.setCutPlanes=p=>sets.set('default',p.slice(0,2));
+ await click('Navis → ACC');assert(status.textContent.includes('clipping differs'),status.textContent);
+ assert(!sets.has('default'));assert.strictEqual(sets.get(classic).length,6);near(viewport.eye,savedVp.eye);
+ viewer.setCutPlanes=p=>sets.set('default',p);packet.section.planes=[];sets.set(floor,inactive);
+ await click('Navis → ACC');assert(status.textContent.startsWith('Done'));assert(!sets.has(classic));assert.strictEqual(sets.get('default').length,0);
+ viewer.getCutPlanes=oldGet;viewer.setCutPlanes=oldSet;delete viewer.impl;packet.eye[0]-=scale;
+ if(docs){
+   // SmartSection may accept a box state but leave the wrong clipping.
+   // Emulate that readback and verify the explicit-plane fallback.
+   const T=context.window.THREE;
+   T.Vector3=class{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}clone(){return new T.Vector3(this.x,this.y,this.z);}
+     cross(v){return new T.Vector3(this.y*v.z-this.z*v.y,this.z*v.x-this.x*v.z,this.x*v.y-this.y*v.x);}
+     dot(v){return this.x*v.x+this.y*v.y+this.z*v.z;}addScaledVector(v,k){this.x+=v.x*k;this.y+=v.y*k;this.z+=v.z*k;}toArray(){return [this.x,this.y,this.z];}};
+   T.Quaternion=class{setFromRotationMatrix(){return this;}toArray(){return [0,0,0,1];}};
+   T.Matrix4=class{makeBasis(){return this;}};
+   const attempts=[];cuts=[];packet.section.planes=savedBox;
+   viewer.getExtension=()=>({TOOL_SCHEMA:'test',getToolState:s=>{s.test={planes:[]};},restoreToolState:state=>{
+     attempts.push(state.boxes?'box':'planes');cuts=state.boxes?[]:state.planes.map(x=>new T.Vector4(...x.plane));
+   }});
+   await click('Navis → ACC');assert.deepStrictEqual(attempts,['box','planes']);assert(status.textContent.startsWith('Done'),status.textContent);
+   assert.strictEqual(cuts.length,6);delete viewer.getExtension;
+ }
  packet.section.planes=[];await click('Navis → ACC');assert.strictEqual(cuts.length,0);await click('ACC → Navis');assert.strictEqual(posted.section.planes.length,0);
  packet.section.planes=[];packet.orthographic=true;packet.height=23;await click('Navis → ACC');assert(viewport.isOrthographic);near([viewport.orthographicHeight],[23/scale]);await click('ACC → Navis');assert(posted.orthographic);near([posted.height],[23]);
  context.location.search='?entityId=b';await click('ACC → Navis');assert(status.textContent.includes('model changed'));

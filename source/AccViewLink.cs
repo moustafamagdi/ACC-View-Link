@@ -144,7 +144,7 @@ namespace MMTools.AccViewLink {
     if(!Running)throw new Exception("Connection stopped");
     if(App.ActiveDocument!=document)BindDocument();
     string path=c.Request.Url.AbsolutePath;
-    if(path=="/status"){Reply(c,200,new{ok=true,version="1.6.1",documentKey=SelectionBridge.DocumentKey(document),revision=SelectionBridge.Revision(document),selectionTransfer=true,automaticSelection=true,navisVersion=typeof(Viewpoint).Assembly.GetName().Version.Major+2003,sectionTransfer=true,orthographic=true,liveSync=true,liveSectionToggle=true,syncActive=sync.Active,name=DocumentName,process=System.Diagnostics.Process.GetCurrentProcess().Id,binding=binding,ready=document!=null&&!document.IsClear});return;}
+    if(path=="/status"){Reply(c,200,new{ok=true,version="1.6.2",documentKey=SelectionBridge.DocumentKey(document),revision=SelectionBridge.Revision(document),selectionTransfer=true,automaticSelection=true,navisVersion=typeof(Viewpoint).Assembly.GetName().Version.Major+2003,sectionTransfer=true,orthographic=true,liveSync=true,liveSectionToggle=true,syncActive=sync.Active,name=DocumentName,process=System.Diagnostics.Process.GetCurrentProcess().Id,binding=binding,ready=document!=null&&!document.IsClear});return;}
     if(c.Request.Headers["X-MHT-Binding"]!=binding){Reply(c,409,new{error="Navisworks model or session changed. Click Refresh sessions and choose it again."});return;}
     if(document==null||document.IsClear)throw new Exception("Open the matching model in Navisworks first.");
     if(path=="/sync/start"){var request=Json.Deserialize<SyncRequest>(w.Body);if(sync.Active){Reply(c,409,new{error="Another panel controls this session. Stop its sync first."});return;}string id=sync.Start(request.direction,request.includeSection);Reply(c,200,new{id=id});return;}
@@ -215,7 +215,7 @@ namespace MMTools.AccViewLink {
    server=s;Text="ACC View Link";ClientSize=new Size(465,285);FormBorderStyle=FormBorderStyle.FixedDialog;MaximizeBox=false;MinimizeBox=false;StartPosition=FormStartPosition.CenterScreen;Font=new Font("Segoe UI",10);BackColor=Color.FromArgb(246,249,252);
    var image=new PictureBox{Left=18,Top=17,Width=48,Height=48,SizeMode=PictureBoxSizeMode.Zoom};image.Image=Image.FromFile(Path.Combine(LinkServer.BinDir,"Icons","acclink64.png"));Controls.Add(image);
    Controls.Add(new Label{Left=78,Top=20,Width=360,Height=30,Text="ACC View Link",Font=new Font("Segoe UI",16,FontStyle.Bold)});
-   Controls.Add(new Label{Left=79,Top=52,Width=360,Height=23,Text="Camera + section · Manual or live · Version 1.6.1"});
+   Controls.Add(new Label{Left=79,Top=52,Width=360,Height=23,Text="Camera + section · Manual or live · Version 1.6.2"});
    status=new Label{Left=20,Top=91,Width=425,Height=55};Controls.Add(status);
    var setup=new Button{Left=20,Top=155,Width=205,Height=40,Text="Browser setup"};setup.Click+=(a,b)=>Run(()=>{server.Start();System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(server.WriteSetup()){UseShellExecute=true});});Controls.Add(setup);
    var copy=new Button{Left=239,Top=155,Width=205,Height=40,Text="Copy bookmark URL"};copy.Click+=(a,b)=>Run(()=>{Clipboard.SetText(server.Bookmark());MessageBox.Show(this,"Bookmark URL copied. Paste it into the URL field when editing a favorite.","ACC View Link");});Controls.Add(copy);
